@@ -1,5 +1,5 @@
-import 'pixelvid/player.css';
 import { createApp } from 'vue';
-import Video from './Video.vue';
+import '../style.css';
+import App from './App.vue';
 
-createApp(Video).mount('#root');
+createApp(App).mount('#root');

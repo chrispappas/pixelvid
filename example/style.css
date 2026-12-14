@@ -1,0 +1,7 @@
+:root { color-scheme: light dark; --pixelvid-accent: #ff5d5d; }
+body { max-width: 720px; margin: 0 auto; padding: 32px 20px; font: 17px/1.5 system-ui, sans-serif; }
+h1, h2 { line-height: 1.2; }
+.poster { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.poster img { display: block; width: 100%; image-rendering: pixelated; }
+.poster span { position: absolute; inset: 0; margin: auto; width: max-content; height: max-content; padding: 10px 22px; background: #000c; color: #fff; font-size: 18px; }
+pre { overflow-x: auto; padding: 16px; background: light-dark(#f1f3f6, #22262e); font: 14px/1.5 ui-monospace, monospace; }

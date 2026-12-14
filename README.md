@@ -53,8 +53,6 @@ export default animation({
 });
 ```
 
-[`example`](example) has a longer version with two scenes, a label and a thumbnail, played with both React and Vue. Run it with `npm install` and then `npm run example`.
-
 `animation` also takes:
 
 | Option | Default | |
@@ -131,6 +129,15 @@ No font is included. Text is drawn at multiples of 9 pixels, which suits pixel f
 ### Without a framework
 
 `drawFrame(ctx, video, time)` draws any moment on a canvas, and `new Soundtrack(audio, video).play(time)`, called on every frame, plays the sound that goes with it. Text isn't drawn: `sceneAt(video, time)` gives you the scene, whose `caption` and `labels` you show on top.
+
+### Examples
+
+[`example`](example) has two longer videos, [a rocket](example/rocket.ts) and [a frog](example/frog.ts), and a page that plays them in each framework:
+
+- React: [`example/react/Video.tsx`](example/react/Video.tsx)
+- Vue: [`example/vue/Video.vue`](example/vue/Video.vue)
+
+To see them, clone this repository and run `npm install`, then `npm run example`.
 
 ## Sound
 

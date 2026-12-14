@@ -1,21 +1,38 @@
 <script setup lang="ts">
 import { startAudio, type Animation } from 'pixelvid';
+import 'pixelvid/player.css';
 import { shallowRef, type Component } from 'vue';
-import thumbnail from '../rocket.ts?thumbnail';
 
-const video = shallowRef<{ player: Component; animation: Animation; audio: AudioContext }>();
+const props = defineProps<{
+  title: string;
+  thumbnail: string;
+  /** Loads the animation, so it isn't downloaded before someone presses play. */
+  load: () => Promise<{ default: Animation }>;
+}>();
+
+const video = shallowRef<{ player: Component; animation: Animation; audio: AudioContext; muted: boolean }>();
+const remember = (nowMuted: boolean) => localStorage.setItem('muted', nowMuted ? 'yes' : 'no');
 
 async function play() {
-  // Browsers only allow sound that starts from a click, so don't wait for the download first.
+  // Browsers only allow sound that starts from a click, so call this before waiting for anything.
   const audio = startAudio();
-  const [{ PixelPlayer }, { default: animation }] = await Promise.all([import('pixelvid/vue'), import('../rocket.ts')]);
-  video.value = { player: PixelPlayer, animation, audio };
+  const [{ PixelPlayer }, { default: animation }] = await Promise.all([import('pixelvid/vue'), props.load()]);
+  video.value = { player: PixelPlayer, animation, audio, muted: localStorage.getItem('muted') === 'yes' };
 }
 </script>
 
 <template>
-  <component :is="video.player" v-if="video" :animation="video.animation" :audio="video.audio" title="A trip to the moon" />
-  <button v-else aria-label="Play video" style="padding: 0; border: 0; cursor: pointer" @click="play">
-    <img :src="thumbnail" alt="" style="display: block; width: 100%">
+  <component
+    :is="video.player"
+    v-if="video"
+    :animation="video.animation"
+    :title="title"
+    :audio="video.audio"
+    :default-muted="video.muted"
+    @muted-change="remember"
+  />
+  <button v-else class="poster" :aria-label="`Play ${title}`" @click="play">
+    <img :src="thumbnail" alt="">
+    <span>Play</span>
   </button>
 </template>

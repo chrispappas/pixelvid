@@ -5,19 +5,19 @@ Tiny pixel-art videos, drawn and scored by code. There are no media files: the b
 - **Small.** An animation with its own music and sound effects is usually a few kilobytes.
 - **Seekable.** A frame is a function of time, so you can jump anywhere.
 - **Sharp.** Captions and labels are real text laid over the art, not enlarged pixels.
-- **Usable in pieces.** The core has no dependencies. The React player and the Vite thumbnail plugin are separate.
+- **Usable in pieces.** The core has no dependencies. The players for React and Vue and the Vite thumbnail plugin are separate.
 
 ## Install
 
     npm install pixelvid
 
-The React player needs React 19, and the thumbnail plugin needs Vite 8. Neither is needed for the rest.
+The players need React 19 or Vue 3.5, and the thumbnail plugin needs Vite 8. Install only what you use: none of them is needed for the rest.
 
 | Import | What's in it |
 | --- | --- |
 | `pixelvid` | Scenes, drawing helpers, frames, the synthesizer and soundtracks |
 | `pixelvid/sounds` | Ready-made sound effects |
-| `pixelvid/react`, `pixelvid/player.css` | The player |
+| `pixelvid/react` or `pixelvid/vue`, and `pixelvid/player.css` | The player |
 | `pixelvid/vite`, `pixelvid/thumbnail` | The plugin that draws thumbnails during the build, and its types |
 | `pixelvid/canvas` | A small canvas for Node that saves PNG files |
 
@@ -53,7 +53,7 @@ export default animation({
 });
 ```
 
-[`example`](example) has a longer version with two scenes, a label and a thumbnail. Run it with `npm install` and then `npm run example`.
+[`example`](example) has a longer version with two scenes, a label and a thumbnail, played with both React and Vue. Run it with `npm install` and then `npm run example`.
 
 `animation` also takes:
 
@@ -73,7 +73,9 @@ export default animation({
 
 ## Play it
 
-Load the player and the animation when someone presses play, so nobody downloads them before that:
+Load the player and the animation when someone presses play, so nobody downloads them before that.
+
+### React
 
 ```tsx
 import { startAudio } from 'pixelvid';
@@ -87,7 +89,33 @@ async function play() {
 }
 ```
 
-The player starts right away. To remember whether someone muted it, use `defaultMuted` and `onMutedChange`.
+### Vue
+
+```vue
+<script setup lang="ts">
+import { startAudio, type Animation } from 'pixelvid';
+import 'pixelvid/player.css';
+import { shallowRef, type Component } from 'vue';
+
+const video = shallowRef<{ player: Component; animation: Animation; audio: AudioContext }>();
+
+async function play() {
+  // Browsers only allow sound that starts from a click, so call this before waiting for anything.
+  const audio = startAudio();
+  const [{ PixelPlayer }, { default: animation }] = await Promise.all([import('pixelvid/vue'), import('./rocket')]);
+  video.value = { player: PixelPlayer, animation, audio };
+}
+</script>
+
+<template>
+  <component :is="video.player" v-if="video" :animation="video.animation" :audio="video.audio" title="A rocket" />
+  <button v-else @click="play">Play</button>
+</template>
+```
+
+### In both
+
+The player starts right away. To remember whether someone muted it, use `defaultMuted` and `onMutedChange` in React, or `default-muted` and `@muted-change` in Vue. To switch to another animation, give the player a new `key`.
 
 ### Font
 
@@ -100,7 +128,7 @@ No font is included. Text is drawn at multiples of 9 pixels, which suits pixel f
 }
 ```
 
-### Without React
+### Without a framework
 
 `drawFrame(ctx, video, time)` draws any moment on a canvas, and `new Soundtrack(audio, video).play(time)`, called on every frame, plays the sound that goes with it. Text isn't drawn: `sceneAt(video, time)` gives you the scene, whose `caption` and `labels` you show on top.
 

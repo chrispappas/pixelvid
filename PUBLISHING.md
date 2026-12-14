@@ -2,13 +2,10 @@
 
 ## The first time
 
-1. Create an empty public repository at https://github.com/new, named `pixelvid`, under `chrispappas`. Don't add a README, license or .gitignore, because they're already here. Then push:
+1. Push everything to GitHub:
 
    ```bash
-   git remote add origin git@github.com:chrispappas/pixelvid.git
-   ```
-   ```bash
-   git push -u origin main
+   git push
    ```
 
 2. Make an account at https://www.npmjs.com/signup and confirm your email address. npm shows your username on the package's page.

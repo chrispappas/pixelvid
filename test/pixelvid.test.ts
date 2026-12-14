@@ -11,7 +11,11 @@ import { PixelCanvas } from 'pixelvid/canvas';
 import * as sounds from 'pixelvid/sounds';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { PixelPlayer } from 'pixelvid/react';
+import { PixelPlayer as ReactPlayer } from 'pixelvid/react';
+import { PixelPlayer as VuePlayer } from 'pixelvid/vue';
+import { createSSRApp } from 'vue';
+import { renderToString } from 'vue/server-renderer';
+import { Playback, textAt } from '../dist/playback.js';
 import rocket from '../example/rocket.ts';
 
 const scene = (seconds: number, extra: Partial<Scene> = {}): Scene => ({ seconds, draw() {}, ...extra });
@@ -148,17 +152,72 @@ test('every ready-made sound makes a sound the synthesizer accepts', () => {
   }
 });
 
-test('the player shows text as real text, and describes the video', () => {
-  // The player is only for browsers, so stand in for the one thing it looks at while rendering.
-  Object.assign(globalThis, { document: { fullscreenEnabled: false } });
-  const html = renderToStaticMarkup(createElement(PixelPlayer, { animation: rocket, title: 'Moon', audio: {} as AudioContext }));
-  assert.match(html, /aria-label="Moon\. A rocket is only a few rectangles\. Next stop, the moon!"/);
-  assert.match(html, /<svg class="pixelvid-text" viewBox="0 0 256 144"/);
-  assert.match(html, /<tspan fill-opacity="0">A rocket is only<\/tspan>/);
+test('both players show text as real text, and the same markup', async () => {
+  // The players are only for browsers, so stand in for the one thing they look at while rendering.
+  Object.assign(globalThis, { document: { fullscreenEnabled: true } });
+  const props = { animation: rocket, title: 'Moon', audio: {} as AudioContext, defaultMuted: true };
+  const react = renderToStaticMarkup(createElement(ReactPlayer, props));
+  const vue = await renderToString(createSSRApp(VuePlayer, props));
+  assert.match(react, /aria-label="Moon\. A rocket is only a few rectangles\. Next stop, the moon!"/);
+  assert.match(react, /<svg class="pixelvid-text" viewBox="0 0 256 144"/);
+  assert.match(react, /<tspan fill-opacity="0">A rocket is only<\/tspan>/);
+  // Attributes in any order, without the differences that don't matter to a browser.
+  const tidy = (html: string) => html.replace(/<!--.*?-->/g, '').replaceAll('/>', `>`).replace(/<\/(path|input)>/g, '').replace(/<(\w+)([^>]*)>/g, (_, tag, rest) => {
+    const attributes = [...rest.matchAll(/([\w-]+)(?:="([^"]*)")?/gi)].map(([, name, value = '']) => `${name.toLowerCase()}=${name === 'style' ? value.replace(/[ ;]/g, '') : value}`);
+    return `<${[tag, ...attributes.filter((attribute) => attribute !== 'autofocus=').sort()].join(' ')}>`;
+  });
+  assert.equal(tidy(vue), tidy(react));
+});
+
+test('text is typed out in place, and labels wait for the wipe', () => {
+  const video = animation({ scenes: [scene(2, { caption: 'Hello\nyou' }), scene(2, { labels: () => [{ text: 'Hi', y: 50 }] })] });
+  const typed = (time: number) => textAt(video, time).lines.map(({ shown, hidden }) => [shown, hidden]);
+  assert.deepEqual(typed(0), [['', 'Hello'], ['', 'you']]);
+  assert.deepEqual(typed(7 / 32), [['Hello', ''], ['yo', 'u']]);
+  assert.deepEqual(textAt(video, 2.1).labels, []);
+  assert.equal(textAt(video, 2.5).labels[0].text, 'Hi');
+});
+
+test('playback runs only while something is subscribed, and can pause, seek and replay', () => {
+  let frame: ((now: number) => void) | undefined;
+  let now = performance.now();
+  Object.assign(globalThis, {
+    requestAnimationFrame: (callback: typeof frame) => { frame = callback; return 1; },
+    cancelAnimationFrame: () => { frame = undefined; },
+  });
+  const pass = (ms: number) => { now += ms; frame?.(now); };
+  // Not running, so the soundtrack stays quiet.
+  const audio = { currentTime: 0, state: 'suspended', resume() {} } as unknown as AudioContext;
+  const playback = new Playback(animation({ scenes: [scene(1)] }), audio, false);
+  assert.equal(frame, undefined);
+
+  let changes = 0;
+  const unsubscribe = playback.subscribe(() => changes++);
+  now = performance.now();
+  pass(50);
+  assert.ok(playback.state.time > 0.04 && playback.state.time < 0.06 && changes === 1);
+  const before = playback.state.time;
+  pass(5000); // the tab was in the background
+  assert.ok(Math.abs(playback.state.time - before - 0.1) < 1e-9);
+
+  playback.toggle();
+  assert.deepEqual([playback.state.playing, frame], [false, undefined]);
+  playback.seek(0.95);
+  playback.toggle();
+  now = performance.now();
+  pass(90);
+  pass(90);
+  assert.deepEqual([playback.state.time, playback.state.playing, frame], [1, false, undefined]);
+  playback.toggle();
+  assert.deepEqual([playback.state.time, playback.state.playing], [0, true]);
+  assert.equal(playback.toggleSound(), true);
+
+  unsubscribe();
+  assert.equal(frame, undefined);
 });
 
 test('the core needs nothing else', () => {
-  for (const file of ['index', 'animation', 'audio', 'synth', 'soundtrack', 'sounds']) {
+  for (const file of ['index', 'animation', 'audio', 'synth', 'soundtrack', 'sounds', 'playback']) {
     const code = readFileSync(new URL(`../dist/${file}.js`, import.meta.url), 'utf8');
     for (const [, from] of code.matchAll(/from '([^']+)'/g)) assert.match(from, /^\.\//, `${file} imports ${from}`);
   }

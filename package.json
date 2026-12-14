@@ -10,6 +10,7 @@
     "web-audio",
     "synthesizer",
     "react",
+    "vue",
     "vite-plugin"
   ],
   "license": "MIT",
@@ -31,6 +32,7 @@
     ".": "./dist/index.js",
     "./sounds": "./dist/sounds.js",
     "./react": "./dist/react.js",
+    "./vue": "./dist/vue.js",
     "./player.css": "./dist/player.css",
     "./vite": "./dist/vite.js",
     "./canvas": "./dist/canvas.js",
@@ -52,13 +54,17 @@
   },
   "peerDependencies": {
     "react": "^19.0.0",
-    "vite": "^8.0.0"
+    "vite": "^8.0.0",
+    "vue": "^3.5.0"
   },
   "peerDependenciesMeta": {
     "react": {
       "optional": true
     },
     "vite": {
+      "optional": true
+    },
+    "vue": {
       "optional": true
     }
   },
@@ -67,9 +73,11 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-vue": "^6.1.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "^7.0.2",
-    "vite": "^8.4.3"
+    "vite": "^8.4.3",
+    "vue": "^3.5.47"
   }
 }

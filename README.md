@@ -2,6 +2,8 @@
 
 Tiny pixel-art videos, drawn and scored by code. There are no media files: the browser draws every frame on a small canvas and makes every sound with Web Audio.
 
+**[See the demo](https://chrispappas.github.io/pixelvid/)**, in React and Vue.
+
 - **Small.** An animation with its own music and sound effects is usually a few kilobytes.
 - **Seekable.** A frame is a function of time, so you can jump anywhere.
 - **Sharp.** Captions and labels are real text laid over the art, not enlarged pixels.
@@ -137,7 +139,7 @@ No font is included. Text is drawn at multiples of 9 pixels, which suits pixel f
 - React: [`example/react/Video.tsx`](example/react/Video.tsx)
 - Vue: [`example/vue/Video.vue`](example/vue/Video.vue)
 
-To see them, clone this repository and run `npm install`, then `npm run example`.
+They're [live here](https://chrispappas.github.io/pixelvid/). To run them yourself, clone this repository and run `npm install`, then `npm run example`.
 
 ## Sound
 

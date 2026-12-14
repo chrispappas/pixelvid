@@ -1,0 +1,75 @@
+{
+  "name": "pixelvid",
+  "version": "0.1.0",
+  "description": "Tiny pixel-art videos drawn and scored by code, with no media files.",
+  "keywords": [
+    "pixel-art",
+    "animation",
+    "canvas",
+    "chiptune",
+    "web-audio",
+    "synthesizer",
+    "react",
+    "vite-plugin"
+  ],
+  "license": "MIT",
+  "author": "Chris Pappas (https://github.com/chrispappas)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chrispappas/pixelvid.git"
+  },
+  "homepage": "https://github.com/chrispappas/pixelvid#readme",
+  "bugs": "https://github.com/chrispappas/pixelvid/issues",
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": "./dist/index.js",
+    "./sounds": "./dist/sounds.js",
+    "./react": "./dist/react.js",
+    "./player.css": "./dist/player.css",
+    "./vite": "./dist/vite.js",
+    "./canvas": "./dist/canvas.js",
+    "./thumbnail": {
+      "types": "./dist/thumbnail.d.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "node scripts/build.ts",
+    "typecheck": "tsc",
+    "test": "npm run build && npm run typecheck && node --test \"test/*.test.ts\"",
+    "example": "npm run build && vite example",
+    "example:build": "npm run build && vite build example",
+    "prepublishOnly": "npm test"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "vite": "^8.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "vite": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3"
+  }
+}

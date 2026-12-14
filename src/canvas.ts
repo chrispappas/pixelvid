@@ -1,0 +1,84 @@
+/// <reference types="node" />
+import { crc32, deflateSync } from 'node:zlib';
+
+/** Just enough of a canvas to run drawing code without a browser, and save it as an image. Use it as a `Ctx`. */
+export class PixelCanvas {
+  fillStyle = '#000000';
+  readonly width: number;
+  readonly height: number;
+  private pixels: Buffer;
+  private view = { x: 0, y: 0, scaleX: 1, scaleY: 1 };
+  private saved: typeof this.view[] = [];
+
+  constructor(width: number, height: number) {
+    this.width = width;
+    this.height = height;
+    this.pixels = Buffer.alloc(width * height * 3);
+  }
+
+  save() { this.saved.push({ ...this.view }); }
+  restore() { this.view = this.saved.pop() ?? this.view; }
+  translate(x: number, y: number) {
+    this.view.x += x * this.view.scaleX;
+    this.view.y += y * this.view.scaleY;
+  }
+  scale(x: number, y: number) {
+    this.view.scaleX *= x;
+    this.view.scaleY *= y;
+  }
+  fillRect(x: number, y: number, w: number, h: number) {
+    if (!/^#[0-9a-f]{6}$/i.test(this.fillStyle)) throw new Error(`Images need colors like #1d2233, not ${this.fillStyle}`);
+    const color = Buffer.from(this.fillStyle.slice(1), 'hex');
+    const left = Math.round(this.view.x + x * this.view.scaleX);
+    const top = Math.round(this.view.y + y * this.view.scaleY);
+    const from = Math.max(0, left);
+    const to = Math.min(this.width, left + Math.round(w * this.view.scaleX));
+    const bottom = Math.min(this.height, top + Math.round(h * this.view.scaleY));
+    if (to <= from) return;
+    for (let row = Math.max(0, top); row < bottom; row++) {
+      this.pixels.fill(color, (row * this.width + from) * 3, (row * this.width + to) * 3);
+    }
+  }
+
+  /** Copies part of another canvas onto this one, with each pixel `size` pixels wide. */
+  draw(art: PixelCanvas, fromX: number, fromY: number, w: number, h: number, x: number, y: number, size: number) {
+    for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) {
+      const at = ((fromY + dy) * art.width + fromX + dx) * 3;
+      this.fillStyle = `#${art.pixels.toString('hex', at, at + 3)}`;
+      this.fillRect(x + dx * size, y + dy * size, size, size);
+    }
+  }
+
+  /** The picture as a PNG file, with each pixel enlarged to `size` x `size`. */
+  png(size = 1) {
+    if (!Number.isInteger(size) || size < 1) throw new Error(`Enlarge by a whole number, not ${size}`);
+    const chunk = (type: string, data: Buffer) => {
+      const body = Buffer.concat([Buffer.from(type), data]);
+      const length = Buffer.alloc(4);
+      const checksum = Buffer.alloc(4);
+      length.writeUInt32BE(data.length);
+      checksum.writeUInt32BE(crc32(body));
+      return Buffer.concat([length, body, checksum]);
+    };
+    const width = this.width * size;
+    const height = this.height * size;
+    const header = Buffer.alloc(13);
+    header.writeUInt32BE(width, 0);
+    header.writeUInt32BE(height, 4);
+    header.set([8, 2], 8); // 8 bits per channel, RGB
+    const rowLength = 1 + width * 3; // each row starts with a filter byte, left at 0
+    const rows = Buffer.alloc(rowLength * height);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const from = (Math.floor(y / size) * this.width + Math.floor(x / size)) * 3;
+        this.pixels.copy(rows, y * rowLength + 1 + x * 3, from, from + 3);
+      }
+    }
+    return Buffer.concat([
+      Buffer.from('89504e470d0a1a0a', 'hex'),
+      chunk('IHDR', header),
+      chunk('IDAT', deflateSync(rows, { level: 9 })),
+      chunk('IEND', Buffer.alloc(0)),
+    ]);
+  }
+}

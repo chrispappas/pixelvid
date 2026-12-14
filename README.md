@@ -1,0 +1,154 @@
+# pixelvid
+
+Tiny pixel-art videos, drawn and scored by code. There are no media files: the browser draws every frame on a small canvas and makes every sound with Web Audio.
+
+- **Small.** An animation with its own music and sound effects is usually a few kilobytes.
+- **Seekable.** A frame is a function of time, so you can jump anywhere.
+- **Sharp.** Captions and labels are real text laid over the art, not enlarged pixels.
+- **Usable in pieces.** The core has no dependencies. The React player and the Vite thumbnail plugin are separate.
+
+## Install
+
+    npm install pixelvid
+
+The React player needs React 19, and the thumbnail plugin needs Vite 8. Neither is needed for the rest.
+
+| Import | What's in it |
+| --- | --- |
+| `pixelvid` | Scenes, drawing helpers, frames, the synthesizer and soundtracks |
+| `pixelvid/sounds` | Ready-made sound effects |
+| `pixelvid/react`, `pixelvid/player.css` | The player |
+| `pixelvid/vite`, `pixelvid/thumbnail` | The plugin that draws thumbnails during the build, and its types |
+| `pixelvid/canvas` | A small canvas for Node that saves PNG files |
+
+## Make a video
+
+```ts
+// rocket.ts
+import { animation, HEIGHT, noise, rect, sprite, WIDTH } from 'pixelvid';
+import { whoosh } from 'pixelvid/sounds';
+
+// Each letter is a color and each dot is empty.
+const rocket = ['...R...', '..RRR..', '..WWW..', '..WBW..', '..WWW..', '.RWWWR.', 'RRWWWRR'];
+const colors = { R: '#ff5d5d', W: '#ffffff', B: '#4fb3ff' };
+
+export default animation({
+  thumbnail: 1,
+  scenes: [{
+    seconds: 4,
+    caption: 'A rocket is only\na few rectangles.',
+    draw(ctx, t) {
+      rect(ctx, '#1b1745', 0, 0, WIDTH, HEIGHT);
+      for (let i = 0; i < 50; i++) rect(ctx, '#8f88d8', noise(i) * WIDTH, noise(i + 50) * HEIGHT, 1, 1);
+      sprite(ctx, rocket, colors, 128, 120 - Math.max(0, t - 1.5) ** 3 * 14);
+    },
+    sounds: [{ at: 1.5, sound: whoosh, pitch: 0.6 }],
+  }],
+  music: {
+    bpm: 120,
+    lead: 'C5 . E5 . G5 - E5 .',
+    bass: 'C3 - G2 - C3 - G2 -',
+    drums: 'k . h . s . h .',
+  },
+});
+```
+
+[`example`](example) has a longer version with two scenes, a label and a thumbnail. Run it with `npm install` and then `npm run example`.
+
+`animation` also takes:
+
+| Option | Default | |
+| --- | --- | --- |
+| `width`, `height` | 256, 144 | The size of the screen in pixels. `WIDTH` and `HEIGHT` are only the defaults, so use your own numbers in `draw` if you change these. |
+| `ink` | `#14162a` | The color behind captions, in the wipe between scenes and in the shadows of labels |
+| `captionColor` | `#ffffff` | |
+| `captionHeight` | 34 | The height of the bar behind captions. Each line of a caption is 13 pixels. |
+
+### Rules that keep it working
+
+- **The same `t` must always draw the same frame.** Work out every position from `t`. Don't remember anything between frames, and use `noise(n)` instead of `Math.random()`.
+- **Put text in `caption` or `labels`**, never on the canvas, where it would be enlarged and blurry.
+- **Draw with `rect` and `sprite`**, which round to whole pixels. Scenes get only the parts of a canvas that keep edges sharp.
+- **Only enlarge art by whole numbers.**
+
+## Play it
+
+Load the player and the animation when someone presses play, so nobody downloads them before that:
+
+```tsx
+import { startAudio } from 'pixelvid';
+import 'pixelvid/player.css';
+
+async function play() {
+  // Browsers only allow sound that starts from a click, so call this before waiting for anything.
+  const audio = startAudio();
+  const [{ PixelPlayer }, { default: rocket }] = await Promise.all([import('pixelvid/react'), import('./rocket')]);
+  show(<PixelPlayer animation={rocket} title="A rocket" audio={audio} />);
+}
+```
+
+The player starts right away. To remember whether someone muted it, use `defaultMuted` and `onMutedChange`.
+
+### Font
+
+No font is included. Text is drawn at multiples of 9 pixels, which suits pixel fonts made on a 9-pixel grid, such as [Monocraft](https://github.com/IdreesInc/Monocraft). Load a font with `@font-face`, then:
+
+```css
+:root {
+  --pixelvid-font: Monocraft, monospace;
+  --pixelvid-accent: #ff5d5d; /* the slider */
+}
+```
+
+### Without React
+
+`drawFrame(ctx, video, time)` draws any moment on a canvas, and `new Soundtrack(audio, video).play(time)`, called on every frame, plays the sound that goes with it. Text isn't drawn: `sceneAt(video, time)` gives you the scene, whose `caption` and `labels` you show on top.
+
+## Sound
+
+A sound is a function that asks a synthesizer for tones and hisses. `when` is its start time:
+
+```ts
+import type { Sound } from 'pixelvid';
+
+const laser: Sound = (s, when) => {
+  s.tone(when, { freq: 1200, to: 200, seconds: 0.2 });
+  s.hiss(when, { freq: 4000, seconds: 0.05, volume: 0.1 });
+};
+```
+
+Each scene lists its `sounds`, and each of those can change the `pitch` and `volume`. `every(step, from, until, cue)` repeats one. Music has three parts, each a list of steps with two steps to a beat. A note is written like `C#4`, `-` holds it and `.` is silence. Drums are `k`, `s` and `h` for kick, snare and hi-hat. A part that runs out starts again.
+
+## Thumbnails
+
+```ts
+// vite.config.ts
+import { thumbnails } from 'pixelvid/vite';
+
+export default defineConfig({ plugins: [thumbnails()] });
+```
+
+```ts
+import rocketImage from './rocket.ts?thumbnail';
+```
+
+The plugin draws the moment set by `thumbnail` as a PNG, without captions or labels. For TypeScript, add `pixelvid/thumbnail` to `types` in `tsconfig.json`. Colors have to be written like `#1b1745`.
+
+To make other pictures in Node:
+
+```ts
+import { drawFrame } from 'pixelvid';
+import { PixelCanvas } from 'pixelvid/canvas';
+
+const canvas = new PixelCanvas(rocket.width, rocket.height);
+drawFrame(canvas, rocket, 2.5);
+writeFileSync('rocket.png', canvas.png(4)); // each pixel becomes 4x4
+```
+
+## Work on it
+
+Needs Node 22.18 or newer. `npm test` builds the package, checks its types and runs the tests. See [PUBLISHING.md](PUBLISHING.md) for releases.
+
+## License
+
+[MIT](LICENSE)

@@ -2,7 +2,7 @@
 
 Tiny pixel-art videos, drawn and scored by code. There are no media files: the browser draws every frame on a small canvas and makes every sound with Web Audio.
 
-**[See the demo](https://chrispappas.github.io/pixelvid/)**, in React and Vue.
+**[See the demo and how it works](https://chrispappas.github.io/pixelvid/)**.
 
 - **Small.** An animation with its own music and sound effects is usually a few kilobytes.
 - **Seekable.** A frame is a function of time, so you can jump anywhere.
@@ -22,6 +22,7 @@ The players need React 19 or Vue 3.5, and the thumbnail plugin needs Vite 8. Ins
 | `pixelvid/react` or `pixelvid/vue`, and `pixelvid/player.css` | The player |
 | `pixelvid/vite`, `pixelvid/thumbnail` | The plugin that draws thumbnails during the build, and its types |
 | `pixelvid/canvas` | A small canvas for Node that saves PNG files |
+| `pixelvid/preview` | Draws moments of a video in one picture and lists likely mistakes, in Node |
 
 ## Make a video
 
@@ -134,7 +135,7 @@ No font is included. Text is drawn at multiples of 9 pixels, which suits pixel f
 
 ### Examples
 
-[`example`](example) has two longer videos, [a rocket](example/rocket.ts) and [a frog](example/frog.ts), and a page that plays them in each framework:
+[`example`](example) has two longer videos, [a rocket](example/rocket.ts) and [a frog](example/frog.ts), and a page that plays them in each framework. The front page explains how it all works, with demos that use no framework:
 
 - React: [`example/react/Video.tsx`](example/react/Video.tsx)
 - Vue: [`example/vue/Video.vue`](example/vue/Video.vue)
@@ -161,6 +162,7 @@ Each scene lists its `sounds`, and each of those can change the `pitch` and `vol
 ```ts
 // vite.config.ts
 import { thumbnails } from 'pixelvid/vite';
+import { defineConfig } from 'vite';
 
 export default defineConfig({ plugins: [thumbnails()] });
 ```
@@ -182,9 +184,25 @@ drawFrame(canvas, rocket, 2.5);
 writeFileSync('rocket.png', canvas.png(4)); // each pixel becomes 4x4
 ```
 
+## Use it with an AI agent
+
+The package comes with a guide for coding agents, [`skills/pixelvid/SKILL.md`](skills/pixelvid/SKILL.md). It has the rules, a complete example and a way to check frames without a browser. Agents don't look inside `node_modules` by themselves, so do one of these in your project:
+
+- **Any agent:** add this line to your `AGENTS.md` or `CLAUDE.md`:
+
+  ```md
+  Before making or changing a pixelvid video, read node_modules/pixelvid/skills/pixelvid/SKILL.md.
+  ```
+
+- **Claude Code:** or copy it in as a skill, which loads when it's needed. Copy it again after updating pixelvid.
+
+  ```bash
+  mkdir -p .claude/skills && cp -r node_modules/pixelvid/skills/pixelvid .claude/skills/
+  ```
+
 ## Work on it
 
-Needs Node 22.18 or newer. `npm test` builds the package, checks its types and runs the tests. See [PUBLISHING.md](PUBLISHING.md) for releases.
+Needs Node 22.18 or newer. `npm test` builds the package, checks its types and runs the tests. [AGENTS.md](AGENTS.md) explains where things are and what to keep true, for people as well as agents. See [PUBLISHING.md](PUBLISHING.md) for releases.
 
 ## License
 

@@ -8,6 +8,7 @@ import {
   type Animation, type Scene, type Synth,
 } from 'pixelvid';
 import { PixelCanvas } from 'pixelvid/canvas';
+import { preview } from 'pixelvid/preview';
 import * as sounds from 'pixelvid/sounds';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -85,6 +86,11 @@ test('PixelCanvas moves, scales, flips and clips like a real canvas', () => {
   canvas.restore();
   rect(canvas, '#ffffff', 0, 0, 1, 1);
   assert.deepEqual(pixels(canvas), [['#ffffff', '#000000', '#0000ff', '#0000ff'], ['#000000', '#000000', '#0000ff', '#0000ff']]);
+  const flipped = new PixelCanvas(4, 1);
+  flipped.translate(4, 0);
+  flipped.scale(-1, 1);
+  rect(flipped, '#ff0000', 0, 0, 1, 1);
+  assert.deepEqual(pixels(flipped), [['#000000', '#000000', '#000000', '#ff0000']]);
   assert.equal(pixels(canvas, 3).length, 6);
   assert.throws(() => canvas.png(1.5), /whole number/);
   assert.throws(() => rect(canvas, 'red', 0, 0, 1, 1), /#1d2233/);
@@ -214,6 +220,29 @@ test('playback runs only while something is subscribed, and can pause, seek and 
 
   unsubscribe();
   assert.equal(frame, undefined);
+});
+
+test('preview draws the moments asked for and finds mistakes', () => {
+  assert.deepEqual(preview(rocket).problems, []);
+  const size = preview(rocket, { times: [1, 2], columns: 2, scale: 1 }).png;
+  assert.deepEqual([size.readUInt32BE(16), size.readUInt32BE(20)], [256 * 2 + 4, 144]);
+
+  let frames = 0;
+  const { problems } = preview(animation({
+    thumbnail: 9,
+    scenes: [
+      scene(1, {
+        caption: `one\ntwo\n${'long '.repeat(10)}`,
+        sounds: [{ at: 1.5, sound: sounds.tick }],
+        labels: () => [{ text: 'Edge', x: 2, y: 60 }],
+      }),
+      scene(1, { draw(ctx) { ctx.save(); ctx.scale(1.5, 1); ctx.translate(0.5, 0); rect(ctx, '#ffffff', frames++, 0, 1, 1); ctx.restore(); } }),
+    ],
+  }), { times: [0.5, 1.6] });
+  for (const expected of [/thumbnail/, /too many lines/, /too wide/, /finish typing/, /a sound is at 1.5s/, /"Edge" runs off/, /scale\(1.5, 1\)/, /round first/, /two different frames/]) {
+    assert.ok(problems.some((problem) => expected.test(problem)), `${expected} in ${problems.join('; ')}`);
+  }
+  assert.throws(() => preview(animation({ scenes: [scene(1, { draw: (ctx) => sprite(ctx, ['X'], {}, 1, 1) })] })), /missing from a palette/);
 });
 
 test('the core needs nothing else', () => {

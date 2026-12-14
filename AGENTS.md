@@ -1,0 +1,46 @@
+# pixelvid
+
+Pixel-art videos drawn and scored by code. This file is for working on the package itself. **To make or change a video, read [skills/pixelvid/SKILL.md](skills/pixelvid/SKILL.md)**, which is also published to npm.
+
+## Commands
+
+- `npm install`, with Node 22.18 or newer
+- `npm test` builds `dist`, checks types, then runs every test. The tests import the built package, so don't run `node --test` alone after changing `src`.
+- `npm run example` serves the demo site. `npm run example:build` builds it.
+
+## Where things are
+
+| | |
+| --- | --- |
+| `src/animation.ts` | Types, drawing helpers, scenes, frames, the wipe |
+| `src/synth.ts`, `src/soundtrack.ts`, `src/sounds.ts` | The two instruments; music and timing; ready-made effects |
+| `src/audio.ts` | The one shared `AudioContext` |
+| `src/playback.ts` | Everything both players share: clock, seeking, mute, text layout, icons. Not exported. |
+| `src/react.tsx`, `src/vue.ts`, `src/player.css` | The markup of each player, and their shared styles |
+| `src/canvas.ts`, `src/vite.ts`, `src/preview.ts` | The Node canvas that saves PNGs, the thumbnail plugin, and the preview with its checks |
+| `example` | The demo site: `index.html` and `home` are the article, `react` and `vue` the usage pages |
+| `test/pixelvid.test.ts`, `test/docs.test.ts` | Behavior, and the code samples in the guides |
+
+## Keep these true
+
+- The same `t` always draws the same frame, whatever was drawn before it.
+- Text is real text in an SVG over the canvas, never drawn on it.
+- `Ctx` lists only the canvas features that keep edges sharp. If you add one, `src/canvas.ts` and the recorder in `example/home/demos.ts` must support it too.
+- The core (`index`, `sounds` and what they import) has no dependencies and doesn't touch the DOM when imported. React, Vue and Vite stay optional peers, each imported by only its own entry point.
+- Both players behave the same and make the same markup. Put shared behavior in `playback.ts`. A test compares the two.
+- `example` has only original content: no real brands or businesses.
+
+## Conventions
+
+- Relative imports in TypeScript end in `.ts` or `.tsx`. The build rewrites them. Node runs the sources directly, so use only syntax it can strip: no enums or constructor parameter properties.
+- A new entry point needs a line in `exports` in `package.json`.
+- Comments and docs are short and in plain words, with American spelling.
+
+## When you change something
+
+- Public API: update `README.md`, `skills/pixelvid/SKILL.md` and the examples.
+- Sounds: update the list in `SKILL.md`. A test checks it.
+- `src/canvas.ts`, or the size of scripts: `example/index.html` quotes the canvas's line count and the gzipped sizes.
+- Anything that can be seen: look at it in a browser with `npm run example`.
+
+Pushing to `main` publishes the demo site. Releases are manual and described in `PUBLISHING.md`. Never publish to npm, raise the version or push unless the person you're working for asks.

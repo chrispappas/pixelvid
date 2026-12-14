@@ -1,0 +1,173 @@
+---
+name: pixelvid
+description: How to make, change, play and check pixel-art videos with the pixelvid npm package. Use when code imports pixelvid or pixelvid/*, or when asked for a pixelvid animation, its sound or music, its React or Vue player, or its thumbnails.
+---
+
+# Working with pixelvid
+
+A pixelvid video is a TypeScript module whose default export is `animation({...})`. Code draws every frame on a small canvas and makes every sound. There are no media files.
+
+The types in `node_modules/pixelvid/dist/*.d.ts` are the exact reference. The README covers setup. Full examples: https://github.com/chrispappas/pixelvid/tree/main/example
+
+## Rules
+
+1. **The same `t` must always draw the same frame.** `t` is seconds since the *scene* began. Work out everything from `t`. No `Math.random()` (use `noise(n)`), no `Date`, no variables that change between frames.
+2. **Paint the whole screen every frame**, starting with a background `rect`. Nothing is cleared for you.
+3. **Draw only with `rect` and `sprite`**, plus `ctx.save`, `restore`, `translate` and `scale`. The `Ctx` type has nothing else: no paths, arcs, rotation, gradients, images or `globalAlpha`. Build circles and slopes from 1-pixel strips, and fake see-through light with in-between colors.
+4. **Never draw text as art.** Use `caption` and `labels`.
+5. **Enlarge by whole numbers only.** `translate` by whole pixels: round first, because only `rect` and `sprite` round for you. `scale(-1, 1)` flips.
+6. **Write colors as `#rrggbb`.** Thumbnails and Node previews reject anything else.
+
+## A complete video
+
+```ts
+// flower.ts
+import { animation, clamp, ease, every, HEIGHT, noise, rect, sprite, WIDTH, type Ctx, type Music } from 'pixelvid';
+import { boing, splash, tada } from 'pixelvid/sounds';
+
+// Rows must be the same length. Each letter is a color in the palette, and "." is empty.
+const flower = ['.PP.PP.', 'PPPPPPP', '.PYYYP.', 'PPYYYPP', '.PYYYP.', 'PPPPPPP', '.PP.PP.'];
+const colors = { P: '#ff8ad1', Y: '#ffd84d' };
+const GROUND = 124;
+const BLOOM = 1; // shared by the drawing and the sound, so they stay in time
+
+function sky(ctx: Ctx) {
+  rect(ctx, '#7cc7f2', 0, 0, WIDTH, HEIGHT);
+  rect(ctx, '#58a85c', 0, GROUND, WIDTH, HEIGHT - GROUND);
+}
+
+/** Enlarged 4 times, with its middle at x, y. */
+function bloom(ctx: Ctx, x: number, y: number) {
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  ctx.scale(4, 4);
+  sprite(ctx, flower, colors, 0, 0);
+  ctx.restore();
+}
+
+const music: Music = {
+  bpm: 110,
+  lead: 'C5 - E5 . G5 . E5 . F5 - D5 . E5 - . .',
+  bass: 'C3 . G2 . C3 . G2 . F2 . G2 . C3 . . .',
+  drums: 'k . h . s . h .',
+};
+
+export default animation({
+  thumbnail: 6, // seconds from the start of the whole video
+  scenes: [
+    {
+      seconds: 4,
+      caption: 'A seed only needs\na little rain.',
+      draw(ctx, t) {
+        sky(ctx);
+        for (let i = 0; i < 40; i++) rect(ctx, '#3d7fb8', noise(i) * WIDTH, 34 + (noise(i + 40) * 86 + t * 120) % 86, 1, 4);
+        const height = ease(t, 1, 3) * 30;
+        rect(ctx, '#2f7d3a', 128, GROUND - height, 4, height);
+      },
+      sounds: every(0.5, 0, 4, { sound: splash, volume: 0.3 }),
+    },
+    {
+      seconds: 4,
+      caption: 'And then...',
+      draw(ctx, t) {
+        sky(ctx);
+        rect(ctx, '#2f7d3a', 128, GROUND - 30, 4, 30);
+        const jump = Math.sin(clamp((t - BLOOM) / 0.5) * Math.PI) * 8;
+        if (t >= BLOOM) bloom(ctx, 128, GROUND - 34 - jump);
+      },
+      labels: (t) => (t > 1.6 ? [{ text: 'Hello!', x: 190, y: 80, size: 18, color: '#ffe066' }] : []),
+      sounds: [{ at: BLOOM, sound: boing }, { at: BLOOM + 0.5, sound: tada, volume: 0.7 }],
+    },
+  ],
+  music,
+});
+```
+
+## Layout
+
+- The screen is 256x144 unless you pass `width` and `height`. `WIDTH` and `HEIGHT` are only those defaults. 0, 0 is the top left.
+- `rect(ctx, color, x, y, w, h)` is placed by its top left corner. `sprite(ctx, rows, colors, x, y)` is placed by its **middle**. With an odd number of columns, the middle one starts at x.
+- A caption covers the **top 34 pixels**, so keep action below y = 34. Leave `caption` out for a title scene.
+- The player's controls cover about the bottom 15 pixels, or nearly 30 on a phone, while someone points at it. Don't put anything vital there.
+- A caption has at most 2 lines, split with `\n`, of about 40 characters. It types out at 32 characters a second, so leave time to read it: about 3 seconds for a few words, 5 for one full line and 7 for two.
+- A label's `x` is its middle (the screen's middle if left out) and its `y` is its baseline. Use a `size` of 9, 18 or 27. It is about `text.length * 6 * size / 9` pixels wide, so keep `x` at least half of that from both edges. Give dark text a light `shadow`.
+- Every scene but the first opens with a blocky wipe lasting `WIPE_SECONDS` (0.4). Labels are hidden during it, so start important action after it.
+
+## Motion
+
+- `clamp(n, min = 0, max = 1)`, `ease(t, start, seconds)` from 0 to 1 slowing down at the end, `noise(n)` from 0 to 1 and always the same for the same n.
+- Something that happens at `T`: `clamp((t - T) / seconds)`. Back and forth: `Math.sin(t * speed)`. Hop: `Math.abs(Math.sin(t * speed))`. Thrown: `y - age * 110 + age * age * 120`.
+- Two-pose sprite: `poses[Math.floor(t * 5) % 2]`.
+- Many of something: loop over `i`, and use `noise(i)`, `noise(i + 100)` and so on for each one's position, speed and delay.
+
+## Sound
+
+A scene's `sounds` is a list of `{ at, sound, pitch?, volume? }`, with `at` in seconds from the start of the scene. `pitch: 2` is twice as high. `every(step, from, until, cue)` repeats one, stopping before `until`.
+
+Ready-made, from `pixelvid/sounds`:
+
+- Gross: `squelch plop burp raspberry toot slurp giggle wee munch gulp fizz gargle`
+- Rubbing: `scrub twang scrape splash`
+- Cartoon: `ding boing whoosh clonk crackle tada tick wahWah`
+
+To make one, build it from tones (oscillators) and hisses (filtered noise). Start everything from `when`, not 0:
+
+```ts
+// zap.ts
+import type { Sound } from 'pixelvid';
+
+export const zap: Sound = (s, when) => {
+  s.tone(when, { freq: 900, to: 120, seconds: 0.25, wave: 'sawtooth', volume: 0.3, wobble: [30, 40], muffle: 2000 });
+  s.hiss(when + 0.05, { freq: 3000, to: 800, seconds: 0.2, volume: 0.2, focus: 3, flutter: 40 });
+};
+```
+
+`freq` and `seconds` are required, and `freq` and `to` must be above 0. The rest is optional: `volume` is 0.3, `wave` is `square` and `focus` is 1 unless you set them. Use a volume of about 0.3 to 0.6 for a main effect and 0.1 to 0.2 for a detail. `wobble` is [times a second, Hz]. `focus` runs from 1 (airy) to 8 and up (wet).
+
+## Music
+
+`music` is optional and plays across every scene until the video ends. If you add it, `lead`, `bass` and `drums` are all required. Each is a list of steps separated by spaces, with two steps to a beat. Use `'.'` for a silent part.
+
+- Notes: `C4`, `C#4`. Sharps only, no flats: write `A#3`, not `Bb3`. One-digit octaves.
+- `-` holds the last note and `.` is silence. Drums are `k`, `s`, `h` or `.`, one per step.
+- A step lasts `30 / bpm` seconds, so a tune that fits the video exactly has `seconds * bpm / 30` steps.
+- A part that runs out starts again. Use lengths that fit together, such as 32, 32 and 16.
+- `wave` sets the lead's sound: `square` (the default), `sawtooth`, `triangle` or `sine`.
+
+## Playing it
+
+Use `PixelPlayer` from `pixelvid/react` or `pixelvid/vue`, and import `pixelvid/player.css` once. Props: `animation`, `title`, `audio`, `defaultMuted`, and `onMutedChange` (React) or `@muted-change` (Vue).
+
+- Call `startAudio()` first thing in the click handler, before any `await`. Otherwise browsers block the sound.
+- Load the player and the video with `import()` inside that handler, so they aren't downloaded until someone presses play.
+- The player is for browsers only. Don't render it on a server.
+- In Vue, keep the animation and the `AudioContext` in `shallowRef`, not `ref`.
+- To switch videos, give the player a new `key`.
+
+For thumbnails, add `thumbnails()` from `pixelvid/vite` to the Vite plugins and `pixelvid/thumbnail` to `types` in `tsconfig.json`. Then `import url from './flower.ts?thumbnail'`.
+
+## Check your work
+
+Look at the frames before saying a video is done. This needs no browser, only Node 22.18 or newer:
+
+```ts
+// preview.ts
+import { writeFileSync } from 'node:fs';
+import { preview } from 'pixelvid/preview';
+import video from './flower.ts';
+
+const times = process.argv.slice(2).map(Number);
+const { png, problems } = preview(video, times.length ? { times } : {});
+writeFileSync('preview.png', png);
+console.log(problems.join('\n') || 'No problems found');
+```
+
+1. Run `node preview.ts` and fix anything it lists: text that doesn't fit, sounds outside their scene, frames that aren't always the same, and enlarging or moving by part of a pixel.
+2. Open `preview.png`. It shows 12 moments spread over the video, left to right and top to bottom.
+3. Look closer at anything that moves by passing times in seconds from the start of the video, such as `node preview.ts 5 5.1 5.2 5.3 5.5 6`.
+4. Delete `preview.ts` and `preview.png`, unless they were asked for.
+
+- Text shows as outlines of about the right size, not letters. Check that nothing important is behind them.
+- A tune with a bad note or drum, or a color that isn't `#rrggbb`, throws an error.
+- You can't hear the result, so tell the person it still needs a listen.
+- Node needs the video's own relative imports to end in `.ts`. If the project leaves that out, use a tool that resolves them, such as `npx tsx preview.ts`.

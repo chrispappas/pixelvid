@@ -1,7 +1,7 @@
 import { animation, clamp, every, HEIGHT, noise, rect, sprite, WIDTH, type Ctx } from 'pixelvid';
 import { boing, burp, giggle, plop, slurp } from 'pixelvid/sounds';
 
-const frog = [
+export const frog = [
   '..WW....WW..',
   '.WKWG..GWKW.',
   '.GGGGGGGGGG.',
@@ -14,7 +14,7 @@ const frog = [
 ];
 // Two versions of the fly, swapped quickly, make it buzz.
 const fly = [['W...W', '.WKW.', '..K..'], ['.....', 'WWKWW', '..K..']];
-const colors = { W: '#ffffff', K: '#1c2b2a', G: '#5cc46a', L: '#c9f0a4' };
+export const colors = { W: '#ffffff', K: '#1c2b2a', G: '#5cc46a', L: '#c9f0a4' };
 
 const FROG = { x: 72, y: 100 };
 /** Where the fly is. A sum of waves never quite repeats, so it looks restless. */

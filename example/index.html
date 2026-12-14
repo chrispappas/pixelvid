@@ -3,11 +3,103 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width">
+  <title>pixelvid: videos that aren’t videos</title>
+  <meta name="description" content="Tiny pixel-art videos, drawn and scored by code in your browser. Here’s how they work.">
   <link rel="stylesheet" href="./style.css">
-  <title>pixelvid examples</title>
 </head>
 <body>
-  <h1>pixelvid examples</h1>
-  <p>The same two videos, played with <a href="./react/index.html">React</a> and with <a href="./vue/index.html">Vue</a>.</p>
+<main>
+  <h1>Videos that aren’t videos</h1>
+  <p><strong>pixelvid</strong> plays tiny pixel-art cartoons with no video or audio files. Your browser draws every frame and makes every sound from a few kilobytes of code.</p>
+  <div id="video"></div>
+  <p>Get it <a href="https://github.com/chrispappas/pixelvid">on GitHub</a>, or see it used with <a href="./react/index.html">React</a> and <a href="./vue/index.html">Vue</a>.</p>
+
+  <h2>A whole cartoon in under 8 KB</h2>
+  <p>Press play on the frog on the <a href="./react/index.html">React page</a> and the browser fetches six small scripts, about 7.1 KB gzipped. That covers the picture, the music, the sound effects and the player. The frog’s own script is 1.2 KB of it, and the rest is shared, so the rocket after it costs only 0.8 KB more.</p>
+
+  <h2>Every frame is a function of time</h2>
+  <p>A video is a list of scenes. Each scene has a length, a caption, a list of sounds and a <code>draw</code> function:</p>
+  <pre tabindex="0"><code>{
+  seconds: 4,
+  caption: 'A frog is waiting\nfor lunch.',
+  draw(ctx, t) { … },
+  sounds: [{ at: 2.5, sound: boing }],
+}</code></pre>
+  <p>One rule holds it together: <em>the same <code>t</code> must always draw the same frame.</em> Nothing remembers where the fly was a moment ago. Its position is worked out from <code>t</code> each time, and the screen is redrawn from scratch. Seeking is therefore free: to show second 3, call the function with 3.</p>
+  <p>That rules out <code>Math.random()</code>, since random ripples would jump around on every frame. Scenes use a stand-in that looks random but always gives the same answer for the same input:</p>
+  <pre tabindex="0"><code>const noise = (n) =&gt; {
+  const x = Math.sin(n * 127.1 + 11.7) * 43758.5453;
+  return x - Math.floor(x);
+};</code></pre>
+  <p>It places the rocket’s stars and the ripples on the pond. It also runs the blocky wipe between scenes: the screen is cut into 16 × 9 blocks, each with its own <code>noise</code> value, and a block disappears once the wipe’s progress passes it.</p>
+  <p>Motion is mostly a little arithmetic. The fly wanders because its position adds up sine waves of different speeds, so it takes a long time to repeat itself.</p>
+
+  <h2>Everything is a rectangle</h2>
+  <p>The canvas is 256 × 144 pixels, scaled up by the browser with smoothing turned off. All the art goes through one helper, which rounds to whole pixels and fills a rectangle. There are no curves, rotations or gradients, because the browser would soften their edges. Even the frog’s slanted tongue is a row of small squares.</p>
+  <figure id="frame"></figure>
+
+  <h2>Sprites are typed, not drawn</h2>
+  <p>Small characters are text. Each letter is a color, each dot is empty, and you can just about see the frog in the source:</p>
+  <pre tabindex="0"><code>const frog = [
+  '..WW....WW..',
+  '.WKWG..GWKW.',
+  '.GGGGGGGGGG.',     G  green
+  'GGGGGGGGGGGG',     L  light green
+  'GKGGGGGGGGKG',     W  white
+  'GGKKKKKKKKGG',     K  ink
+  '.GLLLLLLLLG.',
+  'GGLLLLLLLLGG',
+  'GG.GG..GG.GG',
+];</code></pre>
+  <p>The palette is passed in separately, so a new species only takes a few new color codes. The fly is two of these sprites, swapped 15 times a second to make it buzz.</p>
+  <figure id="frogs"></figure>
+
+  <h2>The text is the one thing not on the canvas</h2>
+  <p>Letters drawn on a 256-pixel canvas would be enlarged along with everything else, smoothed gray edges included, and come out blurry.</p>
+  <p>So captions and labels are real text in an SVG laid over the picture, using the same coordinates as the art. The browser draws them at your screen’s full resolution, in any font you choose. Captions type out at 32 letters a second, and the letters still to come are already there but invisible, so nothing shifts as the line fills in.</p>
+
+  <h2>A synthesizer with two instruments</h2>
+  <p>Every burp, ding and drum hit is built with the Web Audio API from two kinds of sound:</p>
+  <p><strong>Tone</strong> is an oscillator that can slide from one pitch to another, wobble, and be muffled by a low-pass filter. <strong>Hiss</strong> is white noise squeezed through a band-pass filter. It can slide too, be focused until it sounds wet, and be chopped up many times a second. Both swell and fade through a volume envelope.</p>
+  <figure id="sounds"></figure>
+  <p>Here is the whole burp:</p>
+  <pre tabindex="0"><code>s.tone(when, { freq: 105, to: 62, seconds: 0.55, wave: 'sawtooth', volume: 0.6,
+               wobble: [27, 22], muffle: 520, attack: 0.04 });
+s.tone(when + 0.02, { freq: 158, to: 84, seconds: 0.42, wave: 'square', volume: 0.2,
+                      wobble: [31, 30], muffle: 800, attack: 0.05 });
+s.hiss(when, { freq: 420, to: 260, seconds: 0.5, volume: 0.25, focus: 4, flutter: 27 });</code></pre>
+  <p>A buzzy note sags from 105 Hz to 62 Hz. Shaking its pitch 27 times a second gives the rattle, and the filter puts it inside a body. A second, slightly higher voice and some chopped hiss add the wetness.</p>
+  <p>A scene can play any effect higher, lower, louder or softer. The fly’s buzz is <code>giggle</code>, played twice as high and half as loud.</p>
+
+  <h2>Tunes are text too</h2>
+  <p>A tune is three strings: lead, bass and drums. This is the frog’s:</p>
+  <pre tabindex="0"><code>bpm: 104,
+lead:  'G4 . B4 . D5 - B4 . E4 . G4 . B4 - G4 .',
+bass:  'G2 - . . D3 - . . E2 - . . B2 - . .',
+drums: 'k . h h s . h .',</code></pre>
+  <p>Each step is half a beat. A name like <code>C#4</code> plays a note, <code>-</code> holds it and <code>.</code> is silence. Drums are <code>k</code>ick, <code>s</code>nare and <code>h</code>i-hat. A part that runs out starts again, so a short drum pattern can loop under a longer melody.</p>
+  <figure id="tune"></figure>
+  <p>The lead is a square wave, the classic game-console sound, unless the tune picks another. The bass is a triangle wave. The kick is a sine wave falling from 150 Hz to 45 Hz in 0.13 seconds, and the snare and hi-hat are short bursts of hiss. Music sits at 30% volume under the effects, and everything passes through a compressor so a pile-up of sounds doesn’t get too loud.</p>
+
+  <h2>Keeping the burps on time</h2>
+  <p>Picture and sound run on different clocks. Frames arrive whenever the browser gets to them. Audio has its own precise clock, and ears are quick to notice a late drum.</p>
+  <p>So sounds are booked ahead of time. Music and effects are flattened into one sorted list. On every frame, the player hands the audio clock everything due in the next 0.15 seconds, each with its exact start time. As long as frames keep arriving inside that window, a slow one can come and go without the beat moving.</p>
+  <p>The player also compares the two clocks. If they’re more than 0.08 seconds apart, after a pause, a jump or a hiccup, it fades the old sound out quickly and starts again from the right place. Pausing, seeking and drifting are all handled by that one check.</p>
+  <p>Effects line up with the action because both use the same numbers. The frog’s tongue and its slurp share one constant:</p>
+  <pre tabindex="0"><code>const SNAP = 1;
+
+// Drawing: how far out is the tongue?
+const reach = clamp((t - SNAP) / 0.25);
+
+// Sound
+{ at: SNAP, sound: slurp, pitch: 1.4 }</code></pre>
+  <p>One browser rule shaped the player too. Pages may only start sound from a click, so the audio system is switched on the instant you press play, before the cartoon has finished downloading.</p>
+
+  <h2>The thumbnails draw themselves</h2>
+  <p>Since a frame is just a function call, a build can make one too. The Vite plugin runs a video’s <code>draw</code> function in Node against an 85-line imitation of a canvas. It knows how to fill rectangles, move, scale and save a PNG, and that’s all the art needs.</p>
+  <p>That is the real payoff of skipping video files. Fixing a caption means editing a line of text, nothing needs re-exporting, and the words stay sharp on any screen.</p>
+  <p>Next: <a href="https://github.com/chrispappas/pixelvid#make-a-video">make your own</a>.</p>
+</main>
+<script type="module" src="./home/main.ts"></script>
 </body>
 </html>

@@ -16,7 +16,7 @@
    npm login
    ```
 
-5. See exactly what would be uploaded, without uploading it. Expect only `dist`, `package.json`, `README.md` and `LICENSE`:
+5. See exactly what would be uploaded, without uploading it. Expect only `dist`, `skills`, `package.json`, `README.md` and `LICENSE`:
 
    ```bash
    npm publish --dry-run

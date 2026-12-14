@@ -27,15 +27,16 @@ export class PixelCanvas {
     this.view.scaleY *= y;
   }
   fillRect(x: number, y: number, w: number, h: number) {
-    if (!/^#[0-9a-f]{6}$/i.test(this.fillStyle)) throw new Error(`Images need colors like #1d2233, not ${this.fillStyle}`);
+    if (!/^#[0-9a-f]{6}$/i.test(this.fillStyle)) throw new Error(`Images need colors like #1d2233, not ${this.fillStyle ?? 'undefined. Is a letter missing from a palette?'}`);
     const color = Buffer.from(this.fillStyle.slice(1), 'hex');
-    const left = Math.round(this.view.x + x * this.view.scaleX);
-    const top = Math.round(this.view.y + y * this.view.scaleY);
-    const from = Math.max(0, left);
-    const to = Math.min(this.width, left + Math.round(w * this.view.scaleX));
-    const bottom = Math.min(this.height, top + Math.round(h * this.view.scaleY));
+    const [x1, y1] = [Math.round(this.view.x + x * this.view.scaleX), Math.round(this.view.y + y * this.view.scaleY)];
+    const [x2, y2] = [x1 + Math.round(w * this.view.scaleX), y1 + Math.round(h * this.view.scaleY)];
+    // A negative scale flips the picture, so either side can come first.
+    const from = Math.max(0, Math.min(x1, x2));
+    const to = Math.min(this.width, Math.max(x1, x2));
+    const bottom = Math.min(this.height, Math.max(y1, y2));
     if (to <= from) return;
-    for (let row = Math.max(0, top); row < bottom; row++) {
+    for (let row = Math.max(0, Math.min(y1, y2)); row < bottom; row++) {
       this.pixels.fill(color, (row * this.width + from) * 3, (row * this.width + to) * 3);
     }
   }

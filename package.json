@@ -26,7 +26,8 @@
     "**/*.css"
   ],
   "files": [
-    "dist"
+    "dist",
+    "skills"
   ],
   "exports": {
     ".": "./dist/index.js",
@@ -36,6 +37,7 @@
     "./player.css": "./dist/player.css",
     "./vite": "./dist/vite.js",
     "./canvas": "./dist/canvas.js",
+    "./preview": "./dist/preview.js",
     "./thumbnail": {
       "types": "./dist/thumbnail.d.ts"
     },

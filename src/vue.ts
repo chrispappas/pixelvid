@@ -2,23 +2,33 @@ import { defineComponent, h, onBeforeUnmount, onMounted, ref, shallowRef, toRaw,
 import { drawFrame, type Animation } from './animation.ts';
 import { clock, describe, hasSound, icons, Playback, textAt, toggleFullscreen, type IconName } from './playback.ts';
 
-const icon = (name: IconName) => h('svg', { viewBox: '0 0 12 12', 'shape-rendering': 'crispEdges', 'aria-hidden': 'true' }, [
-  h('path', { fill: 'currentColor', d: icons[name] }),
-]);
+const icon = (name: IconName) =>
+  h('svg', { viewBox: '0 0 12 12', 'shape-rendering': 'crispEdges', 'aria-hidden': 'true' }, [
+    h('path', { fill: 'currentColor', d: icons[name] }),
+  ]);
 
 // The text is real text on top of the canvas, so the browser draws it sharply at any size.
 // Text drawn on the canvas would be enlarged along with the pixel art, and come out blurry.
 function pixelText(animation: Animation, time: number) {
   const { lines, labels } = textAt(animation, time);
-  return h('svg', { class: 'pixelvid-text', viewBox: `0 0 ${animation.width} ${animation.height}`, 'aria-hidden': 'true' }, [
-    ...lines.map(({ key, x, y, shown, hidden }) => h('text', { key, x, y, 'font-size': 9, fill: animation.captionColor }, [
-      h('tspan', shown), h('tspan', { 'fill-opacity': 0 }, hidden),
-    ])),
-    ...labels.map(({ key, text, x, y, size, color, shadow, offset }) => h('g', { key, 'font-size': size }, [
-      h('text', { x: x + offset, y: y + offset, fill: shadow }, text),
-      h('text', { x, y, fill: color }, text),
-    ])),
-  ]);
+  return h(
+    'svg',
+    { class: 'pixelvid-text', viewBox: `0 0 ${animation.width} ${animation.height}`, 'aria-hidden': 'true' },
+    [
+      ...lines.map(({ key, x, y, shown, hidden }) =>
+        h('text', { key, x, y, 'font-size': 9, fill: animation.captionColor }, [
+          h('tspan', shown),
+          h('tspan', { 'fill-opacity': 0 }, hidden),
+        ]),
+      ),
+      ...labels.map(({ key, text, x, y, size, color, shadow, offset }) =>
+        h('g', { key, 'font-size': size }, [
+          h('text', { x: x + offset, y: y + offset, fill: shadow }, text),
+          h('text', { x, y, fill: color }, text),
+        ]),
+      ),
+    ],
+  );
 }
 
 /**
@@ -54,7 +64,9 @@ export const PixelPlayer = defineComponent({
     let unsubscribe: (() => void) | undefined;
     onMounted(() => {
       draw();
-      unsubscribe = playback.subscribe(() => { state.value = playback.state; });
+      unsubscribe = playback.subscribe(() => {
+        state.value = playback.state;
+      });
       // Takes over the focus from the play button it replaces.
       playButton.value!.focus();
     });
@@ -64,25 +76,61 @@ export const PixelPlayer = defineComponent({
     const { duration, width, height, ink } = animation;
     return () => {
       const { time, playing, muted } = state.value;
-      return h('div', { class: 'pixelvid-player', ref: player, 'data-playing': playing, style: { aspectRatio: `${width} / ${height}`, background: ink } }, [
-        h('canvas', { ref: canvas, width, height, onClick: toggle, role: 'img', 'aria-label': describe(props.title, animation) }),
-        pixelText(animation, time),
-        h('div', { class: 'pixelvid-controls' }, [
-          h('button', { ref: playButton, onClick: toggle, 'aria-label': playing ? 'Pause' : 'Play' }, [icon(playing ? 'pause' : 'play')]),
-          h('input', {
-            type: 'range', min: 0, max: duration, step: 0.1, value: time,
-            onInput: (e: Event) => playback.seek(Number((e.target as HTMLInputElement).value)),
-            'aria-label': 'Position', 'aria-valuetext': `${clock(time)} of ${clock(duration)}`,
+      return h(
+        'div',
+        {
+          class: 'pixelvid-player',
+          ref: player,
+          'data-playing': playing,
+          style: { aspectRatio: `${width} / ${height}`, background: ink },
+        },
+        [
+          h('canvas', {
+            ref: canvas,
+            width,
+            height,
+            onClick: toggle,
+            role: 'img',
+            'aria-label': describe(props.title, animation),
           }),
-          h('span', `${clock(time)} / ${clock(duration)}`),
-          hasSound(animation) && h('button', {
-            onClick: () => emit('mutedChange', playback.toggleSound()), 'aria-label': 'Mute', 'aria-pressed': muted,
-          }, [icon(muted ? 'muted' : 'sound')]),
-          document.fullscreenEnabled && h('button', {
-            onClick: () => toggleFullscreen(player.value!), 'aria-label': 'Full screen',
-          }, [icon('fullscreen')]),
-        ]),
-      ]);
+          pixelText(animation, time),
+          h('div', { class: 'pixelvid-controls' }, [
+            h('button', { ref: playButton, onClick: toggle, 'aria-label': playing ? 'Pause' : 'Play' }, [
+              icon(playing ? 'pause' : 'play'),
+            ]),
+            h('input', {
+              type: 'range',
+              min: 0,
+              max: duration,
+              step: 0.1,
+              value: time,
+              onInput: (e: Event) => playback.seek(Number((e.target as HTMLInputElement).value)),
+              'aria-label': 'Position',
+              'aria-valuetext': `${clock(time)} of ${clock(duration)}`,
+            }),
+            h('span', `${clock(time)} / ${clock(duration)}`),
+            hasSound(animation) &&
+              h(
+                'button',
+                {
+                  onClick: () => emit('mutedChange', playback.toggleSound()),
+                  'aria-label': 'Mute',
+                  'aria-pressed': muted,
+                },
+                [icon(muted ? 'muted' : 'sound')],
+              ),
+            document.fullscreenEnabled &&
+              h(
+                'button',
+                {
+                  onClick: () => toggleFullscreen(player.value!),
+                  'aria-label': 'Full screen',
+                },
+                [icon('fullscreen')],
+              ),
+          ]),
+        ],
+      );
     };
   },
 });

@@ -10,16 +10,16 @@ Pixel-art videos drawn and scored by code. This file is for working on the packa
 
 ## Where things are
 
-| | |
-| --- | --- |
-| `src/animation.ts` | Types, drawing helpers, scenes, frames, the wipe |
-| `src/synth.ts`, `src/soundtrack.ts`, `src/sounds.ts` | The two instruments; music and timing; ready-made effects |
-| `src/audio.ts` | The one shared `AudioContext` |
-| `src/playback.ts` | Everything both players share: clock, seeking, mute, text layout, icons. Not exported. |
-| `src/react.tsx`, `src/vue.ts`, `src/player.css` | The markup of each player, and their shared styles |
-| `src/canvas.ts`, `src/vite.ts`, `src/preview.ts` | The Node canvas that saves PNGs, the thumbnail plugin, and the preview with its checks |
-| `example` | The demo site: `index.html` and `home` are the article, `react` and `vue` the usage pages |
-| `test/pixelvid.test.ts`, `test/docs.test.ts` | Behavior, and the code samples in the guides |
+|                                                      |                                                                                           |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `src/animation.ts`                                   | Types, drawing helpers, scenes, frames, the wipe                                          |
+| `src/synth.ts`, `src/soundtrack.ts`, `src/sounds.ts` | The two instruments; music and timing; ready-made effects                                 |
+| `src/audio.ts`                                       | The one shared `AudioContext`                                                             |
+| `src/playback.ts`                                    | Everything both players share: clock, seeking, mute, text layout, icons. Not exported.    |
+| `src/react.tsx`, `src/vue.ts`, `src/player.css`      | The markup of each player, and their shared styles                                        |
+| `src/canvas.ts`, `src/vite.ts`, `src/preview.ts`     | The Node canvas that saves PNGs, the thumbnail plugin, and the preview with its checks    |
+| `example`                                            | The demo site: `index.html` and `home` are the article, `react` and `vue` the usage pages |
+| `test/pixelvid.test.ts`, `test/docs.test.ts`         | Behavior, and the code samples in the guides                                              |
 
 ## Keep these true
 

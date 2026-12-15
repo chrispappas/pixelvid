@@ -22,7 +22,8 @@ class StrictCanvas extends PixelCanvas {
     super.scale(x, y);
   }
   override translate(x: number, y: number) {
-    if (!Number.isInteger(x) || !Number.isInteger(y)) this.problems.add("translate isn't by whole pixels, so round first");
+    if (!Number.isInteger(x) || !Number.isInteger(y))
+      this.problems.add("translate isn't by whole pixels, so round first");
     super.translate(x, y);
   }
 }
@@ -46,13 +47,18 @@ export function preview(animation: Animation, { times, columns = 3, scale = 2 }:
     return `Scene ${index + 1} at ${Number(t.toFixed(2))}s`;
   };
   soundEvents(animation);
-  if (animation.thumbnail < 0 || animation.thumbnail > duration) problems.add(`The thumbnail is at ${animation.thumbnail}s, but the video lasts ${duration}s`);
+  if (animation.thumbnail < 0 || animation.thumbnail > duration)
+    problems.add(`The thumbnail is at ${animation.thumbnail}s, but the video lasts ${duration}s`);
   scenes.forEach(({ seconds, caption = '', sounds = [] }, i) => {
     const lines = caption.split('\n');
-    if (caption && 8 + lines.length * 13 > captionHeight) problems.add(`Scene ${i + 1}: the caption has too many lines for its bar`);
-    for (const line of lines) if (line.length * 6 > width) problems.add(`Scene ${i + 1}: "${line}" is too wide for the screen`);
+    if (caption && 8 + lines.length * 13 > captionHeight)
+      problems.add(`Scene ${i + 1}: the caption has too many lines for its bar`);
+    for (const line of lines)
+      if (line.length * 6 > width) problems.add(`Scene ${i + 1}: "${line}" is too wide for the screen`);
     if (caption.length / 32 > seconds) problems.add(`Scene ${i + 1}: the caption doesn't finish typing`);
-    for (const cue of sounds) if (cue.at < 0 || cue.at >= seconds) problems.add(`Scene ${i + 1}: a sound is at ${cue.at}s, but the scene lasts ${seconds}s`);
+    for (const cue of sounds)
+      if (cue.at < 0 || cue.at >= seconds)
+        problems.add(`Scene ${i + 1}: a sound is at ${cue.at}s, but the scene lasts ${seconds}s`);
   });
 
   const frame = (time: number) => {
@@ -61,11 +67,12 @@ export function preview(animation: Animation, { times, columns = 3, scale = 2 }:
     for (const problem of canvas.problems) problems.add(`${at(time)}: ${problem}`);
     return canvas;
   };
-  const moments = times ?? Array.from({ length: 12 }, (_, i) => duration * (i + 0.5) / 12);
+  const moments = times ?? Array.from({ length: 12 }, (_, i) => (duration * (i + 0.5)) / 12);
   const frames = moments.map(frame);
   // Backwards, so anything remembered from the frame before shows up.
   for (let i = moments.length - 1; i >= 0; i--) {
-    if (!frame(moments[i]).png().equals(frames[i].png())) problems.add(`${at(moments[i])}: the same moment drew two different frames`);
+    if (!frame(moments[i]).png().equals(frames[i].png()))
+      problems.add(`${at(moments[i])}: the same moment drew two different frames`);
   }
 
   const rows = Math.ceil(moments.length / columns);
@@ -80,10 +87,11 @@ export function preview(animation: Animation, { times, columns = 3, scale = 2 }:
     for (const { text, x, y, size, color } of labels) {
       const dot = size / 9;
       const [left, top, wide] = [x - text.length * 3 * dot, y - 7 * dot, text.length * 6 * dot];
-      if (left < 0 || left + wide > width || top < 0 || y > height) problems.add(`${at(moments[i])}: the label "${text}" runs off the screen`);
+      if (left < 0 || left + wide > width || top < 0 || y > height)
+        problems.add(`${at(moments[i])}: the label "${text}" runs off the screen`);
       outline(canvas, color, left, top, wide, 9 * dot);
     }
-    sheet.draw(canvas, 0, 0, width, height, i % columns * (width + GAP), Math.floor(i / columns) * (height + GAP), 1);
+    sheet.draw(canvas, 0, 0, width, height, (i % columns) * (width + GAP), Math.floor(i / columns) * (height + GAP), 1);
   });
   return { png: sheet.png(scale), problems: [...problems] };
 }

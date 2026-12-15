@@ -18,20 +18,56 @@ export const plop: Sound = (s, when) => {
 };
 
 export const burp: Sound = (s, when) => {
-  s.tone(when, { freq: 105, to: 62, seconds: 0.55, wave: 'sawtooth', volume: 0.6, wobble: [27, 22], muffle: 520, attack: 0.04 });
-  s.tone(when + 0.02, { freq: 158, to: 84, seconds: 0.42, wave: 'square', volume: 0.2, wobble: [31, 30], muffle: 800, attack: 0.05 });
+  s.tone(when, {
+    freq: 105,
+    to: 62,
+    seconds: 0.55,
+    wave: 'sawtooth',
+    volume: 0.6,
+    wobble: [27, 22],
+    muffle: 520,
+    attack: 0.04,
+  });
+  s.tone(when + 0.02, {
+    freq: 158,
+    to: 84,
+    seconds: 0.42,
+    wave: 'square',
+    volume: 0.2,
+    wobble: [31, 30],
+    muffle: 800,
+    attack: 0.05,
+  });
   s.hiss(when, { freq: 420, to: 260, seconds: 0.5, volume: 0.25, focus: 4, flutter: 27 });
 };
 
 /** Blowing a raspberry. */
 export const raspberry: Sound = (s, when) => {
-  s.tone(when, { freq: 120, to: 78, seconds: 0.6, wave: 'sawtooth', volume: 0.5, wobble: [34, 40], muffle: 900, attack: 0.02 });
+  s.tone(when, {
+    freq: 120,
+    to: 78,
+    seconds: 0.6,
+    wave: 'sawtooth',
+    volume: 0.5,
+    wobble: [34, 40],
+    muffle: 900,
+    attack: 0.02,
+  });
   s.hiss(when, { freq: 1100, to: 650, seconds: 0.6, volume: 0.45, focus: 2, flutter: 33 });
 };
 
 /** A small, sad puff of air. */
 export const toot: Sound = (s, when) => {
-  s.tone(when, { freq: 210, to: 330, seconds: 0.34, wave: 'sawtooth', volume: 0.35, wobble: [40, 45], muffle: 1100, attack: 0.02 });
+  s.tone(when, {
+    freq: 210,
+    to: 330,
+    seconds: 0.34,
+    wave: 'sawtooth',
+    volume: 0.35,
+    wobble: [40, 45],
+    muffle: 1100,
+    attack: 0.02,
+  });
   s.hiss(when + 0.3, { freq: 2200, to: 1200, seconds: 0.3, volume: 0.12 });
 };
 
@@ -43,14 +79,29 @@ export const slurp: Sound = (s, when) => {
 /** Someone tiny chuckling. */
 export const giggle: Sound = (s, when) => {
   for (let i = 0; i < 4; i++) {
-    s.tone(when + i * 0.085, { freq: 620 - i * 45, to: 470 - i * 45, seconds: 0.07, volume: 0.16, wobble: [50, 30], muffle: 2400 });
+    s.tone(when + i * 0.085, {
+      freq: 620 - i * 45,
+      to: 470 - i * 45,
+      seconds: 0.07,
+      volume: 0.16,
+      wobble: [50, 30],
+      muffle: 2400,
+    });
   }
 };
 
 /** Flying off with a tiny scream. */
 export const wee: Sound = (s, when) => {
   s.tone(when, { freq: 500, to: 1250, seconds: 0.16, volume: 0.1, wobble: [22, 40], muffle: 3000 });
-  s.tone(when + 0.16, { freq: 1250, to: 380, seconds: 0.36, volume: 0.1, wobble: [22, 50], muffle: 3000, attack: 0.001 });
+  s.tone(when + 0.16, {
+    freq: 1250,
+    to: 380,
+    seconds: 0.36,
+    volume: 0.1,
+    wobble: [22, 50],
+    muffle: 3000,
+    attack: 0.001,
+  });
 };
 
 /** A mouthful of something crunchy. */
@@ -76,7 +127,16 @@ export const fizz: Sound = (s, when) => {
 /** Water being swished about. */
 export const gargle: Sound = (s, when) => {
   s.hiss(when, { freq: 600, to: 1000, seconds: 0.9, volume: 0.35, focus: 6, flutter: 14, attack: 0.1 });
-  s.tone(when, { freq: 330, to: 390, seconds: 0.9, wave: 'sawtooth', volume: 0.16, wobble: [14, 60], muffle: 900, attack: 0.1 });
+  s.tone(when, {
+    freq: 330,
+    to: 390,
+    seconds: 0.9,
+    wave: 'sawtooth',
+    volume: 0.16,
+    wobble: [14, 60],
+    muffle: 900,
+    attack: 0.1,
+  });
 };
 
 // ---------- Rubbing and scraping ----------
@@ -125,11 +185,14 @@ export const clonk: Sound = (s, when) => {
 
 /** A little crackle, like something drying out. */
 export const crackle: Sound = (s, when) => {
-  for (let i = 0; i < 5; i++) s.hiss(when + i * 0.045 + (i % 2) * 0.02, { freq: 1800 + i * 500, seconds: 0.025, volume: 0.4, focus: 5 });
+  for (let i = 0; i < 5; i++)
+    s.hiss(when + i * 0.045 + (i % 2) * 0.02, { freq: 1800 + i * 500, seconds: 0.025, volume: 0.4, focus: 5 });
 };
 
 export const tada: Sound = (s, when) => {
-  [523, 659, 784, 1047].forEach((freq, i) => s.tone(when + i * 0.09, { freq, seconds: i === 3 ? 0.6 : 0.12, volume: 0.16 }));
+  [523, 659, 784, 1047].forEach((freq, i) =>
+    s.tone(when + i * 0.09, { freq, seconds: i === 3 ? 0.6 : 0.12, volume: 0.16 }),
+  );
   s.tone(when + 0.27, { freq: 659, seconds: 0.6, volume: 0.1 });
 };
 
@@ -139,7 +202,15 @@ export const tick: Sound = (s, when) => {
 
 /** Oh no. */
 export const wahWah: Sound = (s, when) => {
-  [392, 370, 349, 330].forEach((freq, i) => (
-    s.tone(when + i * 0.24, { freq, to: i === 3 ? 262 : freq, seconds: i === 3 ? 0.7 : 0.21, wave: 'sawtooth', volume: 0.22, wobble: [6, 9], muffle: 1300 })
-  ));
+  [392, 370, 349, 330].forEach((freq, i) =>
+    s.tone(when + i * 0.24, {
+      freq,
+      to: i === 3 ? 262 : freq,
+      seconds: i === 3 ? 0.7 : 0.21,
+      wave: 'sawtooth',
+      volume: 0.22,
+      wobble: [6, 9],
+      muffle: 1300,
+    }),
+  );
 };

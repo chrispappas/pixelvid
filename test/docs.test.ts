@@ -39,6 +39,8 @@ test('the samples in the README have correct types', () => {
 });
 
 test('SKILL.md lists every ready-made sound', () => {
-  const listed = [...skill.matchAll(/^- (?:Gross|Rubbing|Cartoon): `([^`]+)`/gm)].flatMap(([, names]) => names.split(' '));
+  const listed = [...skill.matchAll(/^- (?:Gross|Rubbing|Cartoon): `([^`]+)`/gm)].flatMap(([, names]) =>
+    names.split(' '),
+  );
   assert.deepEqual(listed.sort(), Object.keys(sounds).sort());
 });

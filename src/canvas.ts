@@ -8,7 +8,7 @@ export class PixelCanvas {
   readonly height: number;
   private pixels: Buffer;
   private view = { x: 0, y: 0, scaleX: 1, scaleY: 1 };
-  private saved: typeof this.view[] = [];
+  private saved: (typeof this.view)[] = [];
 
   constructor(width: number, height: number) {
     this.width = width;
@@ -16,8 +16,12 @@ export class PixelCanvas {
     this.pixels = Buffer.alloc(width * height * 3);
   }
 
-  save() { this.saved.push({ ...this.view }); }
-  restore() { this.view = this.saved.pop() ?? this.view; }
+  save() {
+    this.saved.push({ ...this.view });
+  }
+  restore() {
+    this.view = this.saved.pop() ?? this.view;
+  }
   translate(x: number, y: number) {
     this.view.x += x * this.view.scaleX;
     this.view.y += y * this.view.scaleY;
@@ -27,7 +31,10 @@ export class PixelCanvas {
     this.view.scaleY *= y;
   }
   fillRect(x: number, y: number, w: number, h: number) {
-    if (!/^#[0-9a-f]{6}$/i.test(this.fillStyle)) throw new Error(`Images need colors like #1d2233, not ${this.fillStyle ?? 'undefined. Is a letter missing from a palette?'}`);
+    if (!/^#[0-9a-f]{6}$/i.test(this.fillStyle))
+      throw new Error(
+        `Images need colors like #1d2233, not ${this.fillStyle ?? 'undefined. Is a letter missing from a palette?'}`,
+      );
     const color = Buffer.from(this.fillStyle.slice(1), 'hex');
     const [x1, y1] = [Math.round(this.view.x + x * this.view.scaleX), Math.round(this.view.y + y * this.view.scaleY)];
     const [x2, y2] = [x1 + Math.round(w * this.view.scaleX), y1 + Math.round(h * this.view.scaleY)];
@@ -43,11 +50,12 @@ export class PixelCanvas {
 
   /** Copies part of another canvas onto this one, with each pixel `size` pixels wide. */
   draw(art: PixelCanvas, fromX: number, fromY: number, w: number, h: number, x: number, y: number, size: number) {
-    for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) {
-      const at = ((fromY + dy) * art.width + fromX + dx) * 3;
-      this.fillStyle = `#${art.pixels.toString('hex', at, at + 3)}`;
-      this.fillRect(x + dx * size, y + dy * size, size, size);
-    }
+    for (let dy = 0; dy < h; dy++)
+      for (let dx = 0; dx < w; dx++) {
+        const at = ((fromY + dy) * art.width + fromX + dx) * 3;
+        this.fillStyle = `#${art.pixels.toString('hex', at, at + 3)}`;
+        this.fillRect(x + dx * size, y + dy * size, size, size);
+      }
   }
 
   /** The picture as a PNG file, with each pixel enlarged to `size` x `size`. */

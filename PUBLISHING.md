@@ -35,6 +35,7 @@
    ```bash
    git tag v0.1.0
    ```
+
    ```bash
    git push --tags
    ```
@@ -52,6 +53,7 @@ Use `patch` for fixes and `minor` for new features. While the version starts wit
 ```bash
 npm publish
 ```
+
 ```bash
 git push --follow-tags
 ```

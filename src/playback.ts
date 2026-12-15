@@ -7,7 +7,8 @@ export const icons = {
   play: 'M3 1h2v1h2v1h1v1h2v1h1v2h-1v1H8v1H7v1H5v1H3z',
   pause: 'M2 1h3v10H2zM7 1h3v10H7z',
   sound: 'M5 1h1v10H5v-1H4V9H3V8H1V4h2V3h1V2h1zM8 4h1v4H8zM10 2h1v8h-1z',
-  muted: 'M5 1h1v10H5v-1H4V9H3V8H1V4h2V3h1V2h1zM7 4h1v1h1v1h1V5h1V4h1v1h-1v1h-1v1h1v1h1v1h-1V8h-1V7H9v1H8v1H7V8h1V7h1V6H8V5H7z',
+  muted:
+    'M5 1h1v10H5v-1H4V9H3V8H1V4h2V3h1V2h1zM7 4h1v1h1v1h1V5h1V4h1v1h-1v1h-1v1h1v1h1v1h-1V8h-1V7H9v1H8v1H7V8h1V7h1V6H8V5H7z',
   fullscreen: 'M1 1h4v2H3v2H1zM7 1h4v4H9V3H7zM1 7h2v2h2v2H1zM9 7h2v4H7V9h2z',
 };
 export type IconName = keyof typeof icons;
@@ -51,7 +52,9 @@ export class Playback {
     this.update(this.state.time >= this.animation.duration ? { time: 0 } : {});
   }
 
-  seek(time: number) { this.update({ time }); }
+  seek(time: number) {
+    this.update({ time });
+  }
 
   toggleSound() {
     this.update({ muted: !this.state.muted });
@@ -95,17 +98,33 @@ export function textAt(animation: Animation, time: number) {
   const { width, ink } = animation;
   const { scene, index, t } = sceneAt(animation, time);
   let typed = Math.floor(t * 32);
-  const lines = scene.caption ? scene.caption.split('\n').map((line, i) => {
-    const shown = Math.max(0, typed);
-    typed -= line.length;
-    // The rest of the line is there but invisible, so the letters don't move as it's typed out.
-    return { key: `${index},${i}`, x: width / 2, y: 14 + i * 13, shown: line.slice(0, shown), hidden: line.slice(shown) };
-  }) : [];
-  const labels = index > 0 && t < WIPE_SECONDS ? [] : (scene.labels?.(t) ?? []).map(
-    ({ text, x = width / 2, y, size = 9, color = '#ffffff', shadow = ink }, i) => (
-      { key: `${index},label${i}`, text, x, y, size, color, shadow, offset: size / 9 }
-    ),
-  );
+  const lines = scene.caption
+    ? scene.caption.split('\n').map((line, i) => {
+        const shown = Math.max(0, typed);
+        typed -= line.length;
+        // The rest of the line is there but invisible, so the letters don't move as it's typed out.
+        return {
+          key: `${index},${i}`,
+          x: width / 2,
+          y: 14 + i * 13,
+          shown: line.slice(0, shown),
+          hidden: line.slice(shown),
+        };
+      })
+    : [];
+  const labels =
+    index > 0 && t < WIPE_SECONDS
+      ? []
+      : (scene.labels?.(t) ?? []).map(({ text, x = width / 2, y, size = 9, color = '#ffffff', shadow = ink }, i) => ({
+          key: `${index},label${i}`,
+          text,
+          x,
+          y,
+          size,
+          color,
+          shadow,
+          offset: size / 9,
+        }));
   return { lines, labels };
 }
 
@@ -116,7 +135,10 @@ export const hasSound = ({ music, scenes }: Animation) => Boolean(music) || scen
 
 /** For screen readers: the title, then every caption. */
 export const describe = (title: string, { scenes }: Animation) =>
-  `${title}. ${scenes.map((scene) => scene.caption?.replaceAll('\n', ' ')).filter(Boolean).join(' ')}`;
+  `${title}. ${scenes
+    .map((scene) => scene.caption?.replaceAll('\n', ' '))
+    .filter(Boolean)
+    .join(' ')}`;
 
 export function toggleFullscreen(player: HTMLElement) {
   if (document.fullscreenElement) document.exitFullscreen();

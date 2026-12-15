@@ -20,7 +20,9 @@ export function thumbnails({ scale = 4 }: ThumbnailOptions = {}): Plugin {
   return {
     name: 'pixelvid-thumbnails',
     enforce: 'pre',
-    configResolved(config) { building = config.command === 'build'; },
+    configResolved(config) {
+      building = config.command === 'build';
+    },
     async load(id) {
       if (!id.endsWith(SUFFIX)) return;
       const file = id.slice(0, -SUFFIX.length);

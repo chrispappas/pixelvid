@@ -15,14 +15,14 @@ Tiny pixel-art videos, drawn and scored by code. There are no media files: the b
 
 The players need React 19 or Vue 3.5, and the thumbnail plugin needs Vite 8. Install only what you use: none of them is needed for the rest.
 
-| Import | What's in it |
-| --- | --- |
-| `pixelvid` | Scenes, drawing helpers, frames, the synthesizer and soundtracks |
-| `pixelvid/sounds` | Ready-made sound effects |
-| `pixelvid/react` or `pixelvid/vue`, and `pixelvid/player.css` | The player |
-| `pixelvid/vite`, `pixelvid/thumbnail` | The plugin that draws thumbnails during the build, and its types |
-| `pixelvid/canvas` | A small canvas for Node that saves PNG files |
-| `pixelvid/preview` | Draws moments of a video in one picture and lists likely mistakes, in Node |
+| Import                                                        | What's in it                                                               |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `pixelvid`                                                    | Scenes, drawing helpers, frames, the synthesizer and soundtracks           |
+| `pixelvid/sounds`                                             | Ready-made sound effects                                                   |
+| `pixelvid/react` or `pixelvid/vue`, and `pixelvid/player.css` | The player                                                                 |
+| `pixelvid/vite`, `pixelvid/thumbnail`                         | The plugin that draws thumbnails during the build, and its types           |
+| `pixelvid/canvas`                                             | A small canvas for Node that saves PNG files                               |
+| `pixelvid/preview`                                            | Draws moments of a video in one picture and lists likely mistakes, in Node |
 
 ## Make a video
 
@@ -46,16 +46,18 @@ const colors = { R: '#ff5d5d', W: '#ffffff', B: '#4fb3ff' };
 
 export default animation({
   thumbnail: 1,
-  scenes: [{
-    seconds: 4,
-    caption: 'A rocket is only\na few rectangles.',
-    draw(ctx, t) {
-      rect(ctx, '#1b1745', 0, 0, WIDTH, HEIGHT);
-      for (let i = 0; i < 50; i++) rect(ctx, '#8f88d8', noise(i) * WIDTH, noise(i + 50) * HEIGHT, 1, 1);
-      sprite(ctx, rocket, colors, 128, 120 - Math.max(0, t - 1.5) ** 3 * 14);
+  scenes: [
+    {
+      seconds: 4,
+      caption: 'A rocket is only\na few rectangles.',
+      draw(ctx, t) {
+        rect(ctx, '#1b1745', 0, 0, WIDTH, HEIGHT);
+        for (let i = 0; i < 50; i++) rect(ctx, '#8f88d8', noise(i) * WIDTH, noise(i + 50) * HEIGHT, 1, 1);
+        sprite(ctx, rocket, colors, 128, 120 - Math.max(0, t - 1.5) ** 3 * 14);
+      },
+      sounds: [{ at: 1.5, sound: whoosh, pitch: 0.6 }],
     },
-    sounds: [{ at: 1.5, sound: whoosh, pitch: 0.6 }],
-  }],
+  ],
   music: {
     bpm: 120,
     lead: 'C5 . E5 . G5 - E5 .',
@@ -67,12 +69,12 @@ export default animation({
 
 `animation` also takes:
 
-| Option | Default | |
-| --- | --- | --- |
-| `width`, `height` | 256, 144 | The size of the screen in pixels. `WIDTH` and `HEIGHT` are only the defaults, so use your own numbers in `draw` if you change these. |
-| `ink` | `#14162a` | The color behind captions, in the wipe between scenes and in the shadows of labels |
-| `captionColor` | `#ffffff` | |
-| `captionHeight` | 34 | The height of the bar behind captions. Each line of a caption is 13 pixels. |
+| Option            | Default   |                                                                                                                                      |
+| ----------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `width`, `height` | 256, 144  | The size of the screen in pixels. `WIDTH` and `HEIGHT` are only the defaults, so use your own numbers in `draw` if you change these. |
+| `ink`             | `#14162a` | The color behind captions, in the wipe between scenes and in the shadows of labels                                                   |
+| `captionColor`    | `#ffffff` |                                                                                                                                      |
+| `captionHeight`   | 34        | The height of the bar behind captions. Each line of a caption is 13 pixels.                                                          |
 
 ### Rules that keep it working
 

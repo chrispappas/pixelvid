@@ -27,10 +27,12 @@ export function Video({ title, thumbnail, load }: Props) {
     );
   }
 
-  return player ?? (
-    <button className="poster" onClick={play} aria-label={`Play ${title}`}>
-      <img src={thumbnail} alt="" />
-      <span>Play</span>
-    </button>
+  return (
+    player ?? (
+      <button className="poster" onClick={play} aria-label={`Play ${title}`}>
+        <img src={thumbnail} alt="" />
+        <span>Play</span>
+      </button>
+    )
   );
 }

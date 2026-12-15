@@ -32,7 +32,7 @@ async function play() {
     @muted-change="remember"
   />
   <button v-else class="poster" :aria-label="`Play ${title}`" @click="play">
-    <img :src="thumbnail" alt="">
+    <img :src="thumbnail" alt="" />
     <span>Play</span>
   </button>
 </template>

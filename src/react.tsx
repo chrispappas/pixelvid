@@ -18,13 +18,18 @@ function PixelText({ animation, time }: { animation: Animation; time: number }) 
     <svg className="pixelvid-text" viewBox={`0 0 ${animation.width} ${animation.height}`} aria-hidden="true">
       {lines.map(({ key, x, y, shown, hidden }) => (
         <text key={key} x={x} y={y} fontSize="9" fill={animation.captionColor}>
-          <tspan>{shown}</tspan><tspan fillOpacity="0">{hidden}</tspan>
+          <tspan>{shown}</tspan>
+          <tspan fillOpacity="0">{hidden}</tspan>
         </text>
       ))}
       {labels.map(({ key, text, x, y, size, color, shadow, offset }) => (
         <g key={key} fontSize={size}>
-          <text x={x + offset} y={y + offset} fill={shadow}>{text}</text>
-          <text x={x} y={y} fill={color}>{text}</text>
+          <text x={x + offset} y={y + offset} fill={shadow}>
+            {text}
+          </text>
+          <text x={x} y={y} fill={color}>
+            {text}
+          </text>
         </g>
       ))}
     </svg>
@@ -66,23 +71,48 @@ export function PixelPlayer({ animation, title, audio, defaultMuted = false, onM
   }
 
   return (
-    <div className="pixelvid-player" ref={player} data-playing={playing} style={{ aspectRatio: `${width} / ${height}`, background: ink }}>
-      <canvas ref={canvas} width={width} height={height} onClick={toggle} role="img" aria-label={describe(title, animation)} />
+    <div
+      className="pixelvid-player"
+      ref={player}
+      data-playing={playing}
+      style={{ aspectRatio: `${width} / ${height}`, background: ink }}
+    >
+      <canvas
+        ref={canvas}
+        width={width}
+        height={height}
+        onClick={toggle}
+        role="img"
+        aria-label={describe(title, animation)}
+      />
       <PixelText animation={animation} time={time} />
       <div className="pixelvid-controls">
         {/* Takes over the focus from the play button it replaces. */}
-        <button autoFocus onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}><Icon name={playing ? 'pause' : 'play'} /></button>
+        <button autoFocus onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>
+          <Icon name={playing ? 'pause' : 'play'} />
+        </button>
         <input
-          type="range" min="0" max={duration} step="0.1" value={time}
+          type="range"
+          min="0"
+          max={duration}
+          step="0.1"
+          value={time}
           onChange={(e) => playback.seek(Number(e.target.value))}
-          aria-label="Position" aria-valuetext={`${clock(time)} of ${clock(duration)}`}
+          aria-label="Position"
+          aria-valuetext={`${clock(time)} of ${clock(duration)}`}
         />
-        <span>{clock(time)} / {clock(duration)}</span>
+        <span>
+          {clock(time)} / {clock(duration)}
+        </span>
         {hasSound(animation) && (
-          <button onClick={() => toggleSound()} aria-label="Mute" aria-pressed={muted}><Icon name={muted ? 'muted' : 'sound'} /></button>
+          <button onClick={() => toggleSound()} aria-label="Mute" aria-pressed={muted}>
+            <Icon name={muted ? 'muted' : 'sound'} />
+          </button>
         )}
         {document.fullscreenEnabled && (
-          <button onClick={() => toggleFullscreen(player.current!)} aria-label="Full screen"><Icon name="fullscreen" /></button>
+          <button onClick={() => toggleFullscreen(player.current!)} aria-label="Full screen">
+            <Icon name="fullscreen" />
+          </button>
         )}
       </div>
     </div>

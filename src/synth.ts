@@ -49,7 +49,10 @@ export class Synth {
   private envelope(when: number, seconds: number, volume: number, attack: number) {
     const gain = this.ctx.createGain();
     gain.gain.setValueAtTime(0.0001, when);
-    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, volume * this.volume), when + Math.min(attack, seconds / 2));
+    gain.gain.exponentialRampToValueAtTime(
+      Math.max(0.0002, volume * this.volume),
+      when + Math.min(attack, seconds / 2),
+    );
     gain.gain.exponentialRampToValueAtTime(0.0001, when + seconds);
     gain.connect(this.out);
     return gain;
@@ -67,7 +70,10 @@ export class Synth {
     return gain;
   }
 
-  tone(when: number, { freq, to = freq, seconds, volume = 0.3, wave = 'square', attack = 0.005, wobble, muffle }: Tone) {
+  tone(
+    when: number,
+    { freq, to = freq, seconds, volume = 0.3, wave = 'square', attack = 0.005, wobble, muffle }: Tone,
+  ) {
     const oscillator = this.ctx.createOscillator();
     oscillator.type = wave;
     oscillator.frequency.setValueAtTime(freq * this.pitch, when);

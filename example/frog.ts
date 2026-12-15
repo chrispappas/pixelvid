@@ -63,7 +63,7 @@ function drawFly(ctx: Ctx, x: number, y: number, t: number) {
 function tongue(ctx: Ctx, x: number, y: number) {
   const mouth = { x: FROG.x + 4, y: FROG.y + 4 };
   for (let i = 0; i <= 40; i++) {
-    rect(ctx, '#ff7d9c', mouth.x + (x - mouth.x) * i / 40 - 2, mouth.y + (y - mouth.y) * i / 40 - 2, 5, 5);
+    rect(ctx, '#ff7d9c', mouth.x + ((x - mouth.x) * i) / 40 - 2, mouth.y + ((y - mouth.y) * i) / 40 - 2, 5, 5);
   }
 }
 
@@ -79,7 +79,7 @@ export default animation({
       caption: 'A frog is waiting\nfor lunch.',
       draw(ctx, t) {
         pond(ctx, t);
-        const hop = Math.max(0, Math.sin((t - 2.5) * Math.PI / 0.5)) * Number(t > 2.5 && t < 3);
+        const hop = Math.max(0, Math.sin(((t - 2.5) * Math.PI) / 0.5)) * Number(t > 2.5 && t < 3);
         drawFrog(ctx, FROG.x, FROG.y - hop * 12);
         const { x, y } = flyAt(t);
         drawFly(ctx, x, y, t);
@@ -93,7 +93,10 @@ export default animation({
         pond(ctx, t);
         // Out in a quarter of a second, then back with the fly.
         const reach = t < SNAP + 0.25 ? clamp((t - SNAP) / 0.25) : 1 - clamp((t - SNAP - 0.25) / 0.3);
-        const tip = { x: FROG.x + 4 + (CAUGHT.x - FROG.x - 4) * reach, y: FROG.y + 4 + (CAUGHT.y - FROG.y - 4) * reach };
+        const tip = {
+          x: FROG.x + 4 + (CAUGHT.x - FROG.x - 4) * reach,
+          y: FROG.y + 4 + (CAUGHT.y - FROG.y - 4) * reach,
+        };
         const burping = t > 2.6 && t < 3.15;
         drawFrog(ctx, FROG.x + (burping ? Math.floor(t * 20) % 2 : 0), FROG.y);
         if (reach > 0) tongue(ctx, tip.x, tip.y);
@@ -101,7 +104,11 @@ export default animation({
         else if (reach > 0) drawFly(ctx, tip.x, tip.y, t);
       },
       labels: (t) => (t > 2.6 ? [{ text: 'Excuse me.', x: 170, y: 88, size: 9, color: '#c9f0a4' }] : []),
-      sounds: [{ at: SNAP, sound: slurp, pitch: 1.4 }, { at: SNAP + 0.55, sound: plop }, { at: 2.6, sound: burp }],
+      sounds: [
+        { at: SNAP, sound: slurp, pitch: 1.4 },
+        { at: SNAP + 0.55, sound: plop },
+        { at: 2.6, sound: burp },
+      ],
     },
   ],
   music: {

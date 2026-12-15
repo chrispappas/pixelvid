@@ -49,7 +49,14 @@ export type AnimationOptions = {
 export type Animation = Required<Omit<AnimationOptions, 'music'>> & { music?: Music; duration: number };
 
 export function animation({
-  scenes, thumbnail = 0, music, width = WIDTH, height = HEIGHT, ink = '#14162a', captionColor = '#ffffff', captionHeight = 34,
+  scenes,
+  thumbnail = 0,
+  music,
+  width = WIDTH,
+  height = HEIGHT,
+  ink = '#14162a',
+  captionColor = '#ffffff',
+  captionHeight = 34,
 }: AnimationOptions): Animation {
   if (!scenes.length) throw new Error('An animation needs at least one scene');
   const duration = scenes.reduce((sum, scene) => sum + scene.seconds, 0);
@@ -76,9 +83,11 @@ export function rect(ctx: Ctx, color: string, x: number, y: number, w: number, h
 export function sprite(ctx: Ctx, art: string[], colors: Record<string, string>, x: number, y: number) {
   const left = Math.round(x - art[0].length / 2);
   const top = Math.round(y - art.length / 2);
-  art.forEach((row, dy) => [...row].forEach((c, dx) => {
-    if (c !== '.') rect(ctx, colors[c], left + dx, top + dy, 1, 1);
-  }));
+  art.forEach((row, dy) =>
+    [...row].forEach((c, dx) => {
+      if (c !== '.') rect(ctx, colors[c], left + dx, top + dy, 1, 1);
+    }),
+  );
 }
 
 /** The scene playing at `time`, and how many seconds into it we are. */
@@ -108,8 +117,9 @@ export function drawFrame(ctx: Ctx, animation: Animation, time: number) {
 
   if (index > 0 && t < WIPE_SECONDS) {
     const rows = Math.ceil(height / BLOCK);
-    for (let x = 0; x < width / BLOCK; x++) for (let y = 0; y < rows; y++) {
-      if (noise(x * rows + y) > t / WIPE_SECONDS) rect(ctx, ink, x * BLOCK, y * BLOCK, BLOCK, BLOCK);
-    }
+    for (let x = 0; x < width / BLOCK; x++)
+      for (let y = 0; y < rows; y++) {
+        if (noise(x * rows + y) > t / WIPE_SECONDS) rect(ctx, ink, x * BLOCK, y * BLOCK, BLOCK, BLOCK);
+      }
   }
 }

@@ -7,13 +7,17 @@ export function App() {
   return (
     <main>
       <h1>pixelvid with React</h1>
-      <p>Two videos drawn and scored by code. Also see the <a href="../vue/index.html">Vue version</a>.</p>
+      <p>
+        Two videos drawn and scored by code. Also see the <a href="../vue/index.html">Vue version</a>.
+      </p>
       <h2>A trip to the moon</h2>
       <Video title="A trip to the moon" thumbnail={rocket} load={() => import('../rocket.ts')} />
       <h2>Lunch at the pond</h2>
       <Video title="Lunch at the pond" thumbnail={frog} load={() => import('../frog.ts')} />
       <h2>Video.tsx</h2>
-      <pre tabIndex={0}><code>{source}</code></pre>
+      <pre tabIndex={0}>
+        <code>{source}</code>
+      </pre>
     </main>
   );
 }

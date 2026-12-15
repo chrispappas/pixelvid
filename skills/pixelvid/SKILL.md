@@ -11,7 +11,7 @@ The types in `node_modules/pixelvid/dist/*.d.ts` are the exact reference. The RE
 
 ## Rules
 
-1. **The same `t` must always draw the same frame.** `t` is seconds since the *scene* began. Work out everything from `t`. No `Math.random()` (use `noise(n)`), no `Date`, no variables that change between frames.
+1. **The same `t` must always draw the same frame.** `t` is seconds since the _scene_ began. Work out everything from `t`. No `Math.random()` (use `noise(n)`), no `Date`, no variables that change between frames.
 2. **Paint the whole screen every frame**, starting with a background `rect`. Nothing is cleared for you.
 3. **Draw only with `rect` and `sprite`**, plus `ctx.save`, `restore`, `translate` and `scale`. The `Ctx` type has nothing else: no paths, arcs, rotation, gradients, images or `globalAlpha`. Build circles and slopes from 1-pixel strips, and fake see-through light with in-between colors.
 4. **Never draw text as art.** Use `caption` and `labels`.
@@ -69,7 +69,8 @@ export default animation({
       caption: 'A seed only needs\na little rain.',
       draw(ctx, t) {
         sky(ctx);
-        for (let i = 0; i < 40; i++) rect(ctx, '#3d7fb8', noise(i) * WIDTH, 34 + (noise(i + 40) * 86 + t * 120) % 86, 1, 4);
+        for (let i = 0; i < 40; i++)
+          rect(ctx, '#3d7fb8', noise(i) * WIDTH, 34 + ((noise(i + 40) * 86 + t * 120) % 86), 1, 4);
         const height = ease(t, 1, 3) * 30;
         rect(ctx, '#2f7d3a', 128, GROUND - height, 4, height);
       },
@@ -85,7 +86,10 @@ export default animation({
         if (t >= BLOOM) bloom(ctx, 128, GROUND - 34 - jump);
       },
       labels: (t) => (t > 1.6 ? [{ text: 'Hello!', x: 190, y: 80, size: 18, color: '#ffe066' }] : []),
-      sounds: [{ at: BLOOM, sound: boing }, { at: BLOOM + 0.5, sound: tada, volume: 0.7 }],
+      sounds: [
+        { at: BLOOM, sound: boing },
+        { at: BLOOM + 0.5, sound: tada, volume: 0.7 },
+      ],
     },
   ],
   music,

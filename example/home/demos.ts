@@ -1,6 +1,17 @@
 // The things to play with in the article. They use pixelvid without a framework.
 import {
-  animation, HEIGHT, rect, renderSoundtrack, sceneAt, Soundtrack, sprite, startAudio, WIDTH, type Animation, type Ctx, type Music,
+  animation,
+  HEIGHT,
+  rect,
+  renderSoundtrack,
+  sceneAt,
+  Soundtrack,
+  sprite,
+  startAudio,
+  WIDTH,
+  type Animation,
+  type Ctx,
+  type Music,
 } from 'pixelvid';
 import * as sounds from 'pixelvid/sounds';
 import frogVideo, { colors, frog } from '../frog.ts';
@@ -10,7 +21,10 @@ const INK = '#12323a';
 
 /** Makes an element, sets its properties and attributes, and puts it at the end of `parent`. */
 function add<Tag extends 'button' | 'canvas' | 'div' | 'figcaption' | 'input' | 'option' | 'select' | 'span'>(
-  parent: Element, tag: Tag, properties: Partial<HTMLElementTagNameMap[Tag]> = {}, attributes: Record<string, string> = {},
+  parent: Element,
+  tag: Tag,
+  properties: Partial<HTMLElementTagNameMap[Tag]> = {},
+  attributes: Record<string, string> = {},
 ): HTMLElementTagNameMap[Tag] {
   const element = document.createElement(tag);
   Object.assign(element, properties);
@@ -29,13 +43,22 @@ type Rect = [color: string, x: number, y: number, w: number, h: number];
 function recordFrame(video: Animation, time: number) {
   const rects: Rect[] = [];
   let view = { x: 0, y: 0, scale: 1 };
-  const saved: typeof view[] = [];
+  const saved: (typeof view)[] = [];
   const recorder = {
     fillStyle: '',
-    save() { saved.push({ ...view }); },
-    restore() { view = saved.pop() ?? view; },
-    translate(x: number, y: number) { view.x += x * view.scale; view.y += y * view.scale; },
-    scale(by: number) { view.scale *= by; },
+    save() {
+      saved.push({ ...view });
+    },
+    restore() {
+      view = saved.pop() ?? view;
+    },
+    translate(x: number, y: number) {
+      view.x += x * view.scale;
+      view.y += y * view.scale;
+    },
+    scale(by: number) {
+      view.scale *= by;
+    },
     fillRect(x: number, y: number, w: number, h: number) {
       rects.push([this.fillStyle, view.x + x * view.scale, view.y + y * view.scale, w * view.scale, h * view.scale]);
     },
@@ -52,9 +75,16 @@ export function frameBuilder(figure: HTMLElement) {
   const ctx = picture(figure, WIDTH, HEIGHT, 'A frog catching a fly with its tongue, partly drawn').getContext('2d')!;
   const bar = add(figure, 'div', { className: 'bar' });
   const button = add(bar, 'button');
-  const slider = add(bar, 'input', { type: 'range', min: '0', max: String(rects.length) }, { 'aria-label': 'Rectangles drawn' });
+  const slider = add(
+    bar,
+    'input',
+    { type: 'range', min: '0', max: String(rects.length) },
+    { 'aria-label': 'Rectangles drawn' },
+  );
   const count = add(bar, 'span');
-  add(figure, 'figcaption', { textContent: 'One frame, in the order it’s painted: water, ripples, lily pad, frog, tongue, then the fly.' });
+  add(figure, 'figcaption', {
+    textContent: 'One frame, in the order it’s painted: water, ripples, lily pad, frog, tongue, then the fly.',
+  });
 
   function show(shown: number) {
     rect(ctx, INK, 0, 0, WIDTH, HEIGHT);
@@ -79,7 +109,10 @@ export function frameBuilder(figure: HTMLElement) {
       else stop();
     });
   };
-  slider.oninput = () => { stop(); show(Number(slider.value)); };
+  slider.oninput = () => {
+    stop();
+    show(Number(slider.value));
+  };
   stop();
   show(Math.round(rects.length * 0.6));
 }
@@ -97,7 +130,12 @@ export function frogs(figure: HTMLElement) {
 // ---------- Sound ----------
 
 /** A canvas as sharp as the screen. The returned function redraws it, and so does changing its size. */
-function chart(figure: HTMLElement, className: string, label: string, draw: (ctx: Ctx, width: number, height: number) => void) {
+function chart(
+  figure: HTMLElement,
+  className: string,
+  label: string,
+  draw: (ctx: Ctx, width: number, height: number) => void,
+) {
   const canvas = add(figure, 'canvas', { className }, { role: 'img', 'aria-label': label });
   const paint = () => {
     canvas.width = canvas.clientWidth * devicePixelRatio;
@@ -111,7 +149,8 @@ function chart(figure: HTMLElement, className: string, label: string, draw: (ctx
 }
 
 type SoundName = keyof typeof sounds;
-const justOneSound = (name: SoundName) => animation({ scenes: [{ seconds: 1.6, draw() {}, sounds: [{ at: 0, sound: sounds[name] }] }] });
+const justOneSound = (name: SoundName) =>
+  animation({ scenes: [{ seconds: 1.6, draw() {}, sounds: [{ at: 0, sound: sounds[name] }] }] });
 
 export function soundBoard(figure: HTMLElement) {
   const names = Object.keys(sounds) as SoundName[];
@@ -122,8 +161,8 @@ export function soundBoard(figure: HTMLElement) {
     const loudest = peak(wave) || 1;
     ctx.fillStyle = '#ffe066';
     for (let x = 0; x < width; x += 2) {
-      const part = wave.subarray(Math.floor(x / width * wave.length), Math.ceil((x + 2) / width * wave.length));
-      const half = Math.max(1, peak(part) / loudest * (height / 2 - 12));
+      const part = wave.subarray(Math.floor((x / width) * wave.length), Math.ceil(((x + 2) / width) * wave.length));
+      const half = Math.max(1, (peak(part) / loudest) * (height / 2 - 12));
       ctx.fillRect(x, height / 2 - half, 1.5, half * 2);
     }
   });
@@ -158,7 +197,7 @@ const NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const heightOf = (note: string) => NOTES.indexOf(note.slice(0, -1)) + 12 * Number(note.slice(-1));
 const isNote = (token: string) => token.length > 1;
 
-type Parts = Record<typeof PARTS[number], boolean>;
+type Parts = Record<(typeof PARTS)[number], boolean>;
 
 /** The tune as blocks, low notes at the bottom. `step` is the one playing now, or undefined when it's stopped. */
 function pianoRoll(ctx: Ctx, width: number, height: number, music: Music, on: Parts, step?: number) {
@@ -171,22 +210,29 @@ function pianoRoll(ctx: Ctx, width: number, height: number, music: Music, on: Pa
     ctx.fillRect(x, y, w, h);
   };
   for (let i = 0; i < STEPS; i += 2) box(i % 8 ? '#1b4650' : '#2c6674', i * wide, 0, 1, height);
-  if (step !== undefined) box('#2c6674', step % STEPS * wide, 0, wide, height);
+  if (step !== undefined) box('#2c6674', (step % STEPS) * wide, 0, wide, height);
   const melody = (notes: string[], color: string) => {
     for (let i = 0; i < STEPS; i++) {
       const note = notes[i % notes.length];
       if (!isNote(note)) continue;
       let held = 1;
       while (notes[(i + held) % notes.length] === '-') held++;
-      box(color, i * wide + 1, 12 + (high - heightOf(note)) / (high - low) * (height - 84), Math.min(held, STEPS - i) * wide - 2, 7);
+      box(
+        color,
+        i * wide + 1,
+        12 + ((high - heightOf(note)) / (high - low)) * (height - 84),
+        Math.min(held, STEPS - i) * wide - 2,
+        7,
+      );
     }
   };
   if (on.bass) melody(bass, '#7fd4f5');
   if (on.lead) melody(lead, '#ffe066');
-  if (on.drums) for (let i = 0; i < STEPS; i++) {
-    const row = ['h', 's', 'k'].indexOf(drums[i % drums.length]);
-    if (row >= 0) box(['#ffffff', '#ff7d9c', '#ffb347'][row], i * wide + 1, height - 54 + row * 16, wide - 3, 10);
-  }
+  if (on.drums)
+    for (let i = 0; i < STEPS; i++) {
+      const row = ['h', 's', 'k'].indexOf(drums[i % drums.length]);
+      if (row >= 0) box(['#ffffff', '#ff7d9c', '#ffb347'][row], i * wide + 1, height - 54 + row * 16, wide - 3, 10);
+    }
 }
 
 export function tunePlayer(figure: HTMLElement) {
@@ -198,7 +244,9 @@ export function tunePlayer(figure: HTMLElement) {
   let time = 0;
   let soundtrack: Soundtrack | undefined;
 
-  const { paint } = chart(figure, 'roll', 'The notes of the tune', (ctx, width, height) => pianoRoll(ctx, width, height, music, on, step));
+  const { paint } = chart(figure, 'roll', 'The notes of the tune', (ctx, width, height) =>
+    pianoRoll(ctx, width, height, music, on, step),
+  );
   const bar = add(figure, 'div', { className: 'bar' });
   const button = add(bar, 'button', { textContent: 'Play the tune' });
   const select = add(bar, 'select', {}, { 'aria-label': 'Tune' });
@@ -231,7 +279,10 @@ export function tunePlayer(figure: HTMLElement) {
       last = now;
       soundtrack!.play(time);
       const current = Math.floor(time / (30 / music.bpm));
-      if (current !== step) { step = current; paint(); }
+      if (current !== step) {
+        step = current;
+        paint();
+      }
       request = requestAnimationFrame(tick);
     });
   };
@@ -250,5 +301,7 @@ export function tunePlayer(figure: HTMLElement) {
       paint();
     };
   }
-  add(figure, 'figcaption', { textContent: 'Lead in yellow, bass in blue, drums along the bottom. Switch parts off to hear what each one does.' });
+  add(figure, 'figcaption', {
+    textContent: 'Lead in yellow, bass in blue, drums along the bottom. Switch parts off to hear what each one does.',
+  });
 }

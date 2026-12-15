@@ -27,7 +27,7 @@ function ship(ctx: Ctx, x: number, y: number, t: number, flying: boolean) {
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y));
   ctx.scale(4, 4);
-  if (flying) rect(ctx, '#ffb347', -1, 4, 3, 2 + Math.floor(t * 12) % 3);
+  if (flying) rect(ctx, '#ffb347', -1, 4, 3, 2 + (Math.floor(t * 12) % 3));
   sprite(ctx, rocket, colors, 0, 0);
   ctx.restore();
 }
@@ -55,7 +55,10 @@ export default animation({
         ship(ctx, 128, 40 + landed * 64, t, t < 2.6);
       },
       labels: (t) => (t > 3 ? [{ text: 'Hello!', x: 190, y: 90, size: 18, color: '#ffe066' }] : []),
-      sounds: [{ at: 2.6, sound: boing }, { at: 3, sound: tada, volume: 0.8 }],
+      sounds: [
+        { at: 2.6, sound: boing },
+        { at: 3, sound: tada, volume: 0.8 },
+      ],
     },
   ],
   music: {

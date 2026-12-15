@@ -26,7 +26,16 @@ import { animation, clamp, ease, every, HEIGHT, noise, rect, sprite, WIDTH, type
 import { boing, splash, tada } from 'pixelvid/sounds';
 
 // Rows must be the same length. Each letter is a color in the palette, and "." is empty.
-const flower = ['.PP.PP.', 'PPPPPPP', '.PYYYP.', 'PPYYYPP', '.PYYYP.', 'PPPPPPP', '.PP.PP.'];
+// prettier-ignore
+const flower = [
+  '.PP.PP.',
+  'PPPPPPP',
+  '.PYYYP.',
+  'PPYYYPP',
+  '.PYYYP.',
+  'PPPPPPP',
+  '.PP.PP.',
+];
 const colors = { P: '#ff8ad1', Y: '#ffd84d' };
 const GROUND = 124;
 const BLOOM = 1; // shared by the drawing and the sound, so they stay in time
@@ -86,6 +95,7 @@ export default animation({
 ## Layout
 
 - The screen is 256x144 unless you pass `width` and `height`. `WIDTH` and `HEIGHT` are only those defaults. 0, 0 is the top left.
+- Write a sprite one row per line, so it looks like the picture, and put `// prettier-ignore` on the line above it. Otherwise formatters squash it onto one line. Frames of a sprite get the same treatment, with each frame split into rows.
 - `rect(ctx, color, x, y, w, h)` is placed by its top left corner. `sprite(ctx, rows, colors, x, y)` is placed by its **middle**. With an odd number of columns, the middle one starts at x.
 - A caption covers the **top 34 pixels**, so keep action below y = 34. Leave `caption` out for a title scene.
 - The player's controls cover about the bottom 15 pixels, or nearly 30 on a phone, while someone points at it. Don't put anything vital there.

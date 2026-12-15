@@ -2,7 +2,17 @@ import { animation, ease, HEIGHT, noise, rect, sprite, WIDTH, type Ctx } from 'p
 import { boing, tada, whoosh } from 'pixelvid/sounds';
 
 // Each letter is a color and each dot is empty.
-const rocket = ['...R...', '..RRR..', '..WWW..', '..WBW..', '..WWW..', '.RWWWR.', 'RRWWWRR', 'R.GGG.R'];
+// prettier-ignore
+const rocket = [
+  '...R...',
+  '..RRR..',
+  '..WWW..',
+  '..WBW..',
+  '..WWW..',
+  '.RWWWR.',
+  'RRWWWRR',
+  'R.GGG.R',
+];
 const colors = { R: '#ff5d5d', W: '#ffffff', B: '#4fb3ff', G: '#8a93b8' };
 
 function stars(ctx: Ctx, t: number, speed: number) {

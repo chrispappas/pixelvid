@@ -32,7 +32,16 @@ import { animation, HEIGHT, noise, rect, sprite, WIDTH } from 'pixelvid';
 import { whoosh } from 'pixelvid/sounds';
 
 // Each letter is a color and each dot is empty.
-const rocket = ['...R...', '..RRR..', '..WWW..', '..WBW..', '..WWW..', '.RWWWR.', 'RRWWWRR'];
+// prettier-ignore
+const rocket = [
+  '...R...',
+  '..RRR..',
+  '..WWW..',
+  '..WBW..',
+  '..WWW..',
+  '.RWWWR.',
+  'RRWWWRR',
+];
 const colors = { R: '#ff5d5d', W: '#ffffff', B: '#4fb3ff' };
 
 export default animation({

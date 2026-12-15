@@ -35,6 +35,7 @@ Pixel-art videos drawn and scored by code. This file is for working on the packa
 - Relative imports in TypeScript end in `.ts` or `.tsx`. The build rewrites them. Node runs the sources directly, so use only syntax it can strip: no enums or constructor parameter properties.
 - A new entry point needs a line in `exports` in `package.json`.
 - Sprites go one row per line under a `// prettier-ignore` comment, in code and in docs. See the skill for how.
+- Run `npm run format` before committing. The demo deploy fails if a file is not formatted.
 - Comments and docs are short and in plain words, with American spelling.
 
 ## When you change something

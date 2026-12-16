@@ -36,7 +36,7 @@ Pixel-art videos drawn and scored by code. This file is for working on the packa
 - A new entry point needs a line in `exports` in `package.json`.
 - Sprites go one row per line under a `// prettier-ignore` comment, in code and in docs. See the skill for how.
 - Run `npm run format` before committing. The demo deploy fails if a file is not formatted.
-- Comments and docs are short and in plain words, with American spelling.
+- Comments and docs are short and in plain words, with American spelling. This project is made by a proud Canadian, eh, but for a broader audience and to match browser APIs, we use the American spellings.
 
 ## When you change something
 

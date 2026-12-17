@@ -49,4 +49,4 @@ Pixel-art videos drawn and scored by code. This file is for working on the packa
 - `src/canvas.ts`, or the size of scripts: `example/index.html` quotes the canvas's line count and the gzipped sizes.
 - Anything that can be seen: look at it in a browser with `npm run example`.
 
-Pushing to `main` publishes the demo site. Releases are manual and described in `PUBLISHING.md`. Never publish to npm, raise the version or push unless the person you're working for asks.
+Pushing to `main` publishes the demo site. Releases are manual, with the version raised through a pull request, and described in `PUBLISHING.md`. Never publish to npm, raise the version or push unless the person you're working for asks.

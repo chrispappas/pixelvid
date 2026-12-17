@@ -150,7 +150,7 @@ export const zap: Sound = (s, when) => {
 
 ## Playing it
 
-Use `PixelPlayer` from `pixelvid/react` or `pixelvid/vue`, and import `pixelvid/player.css` once. Props: `animation`, `title`, `audio`, `defaultMuted`, and `onMutedChange` (React) or `@muted-change` (Vue).
+Use `PixelPlayer` from `pixelvid/react` or `pixelvid/vue`, and import `pixelvid/player.css` once. Props: `animation`, `title`, `audio`, `defaultMuted`, `onMutedChange` (React) or `@muted-change` (Vue), and `onEnded` (React) or `@ended` (Vue), called once each time it plays to the end.
 
 - Call `startAudio()` first thing in the click handler, before any `await`. Otherwise browsers block the sound.
 - Load the player and the video with `import()` inside that handler, so they aren't downloaded until someone presses play.

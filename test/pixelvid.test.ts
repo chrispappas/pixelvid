@@ -285,6 +285,8 @@ test('playback runs only while something is subscribed, and can pause, seek and 
   const playback = new Playback(animation({ scenes: [scene(1)] }), audio, false);
   assert.equal(frame, undefined);
 
+  let ends = 0;
+  playback.onEnded = () => ends++;
   let changes = 0;
   const unsubscribe = playback.subscribe(() => changes++);
   now = performance.now();
@@ -302,6 +304,14 @@ test('playback runs only while something is subscribed, and can pause, seek and 
   pass(90);
   pass(90);
   assert.deepEqual([playback.state.time, playback.state.playing, frame], [1, false, undefined]);
+  assert.equal(ends, 1);
+  playback.toggle();
+  playback.seek(1); // to the end while playing counts again
+  assert.equal(ends, 2);
+  playback.toggle(); // replays from the start
+  playback.toggle(); // pauses
+  playback.seek(1); // to the end while paused doesn't count
+  assert.equal(ends, 2);
   playback.toggle();
   assert.deepEqual([playback.state.time, playback.state.playing], [0, true]);
   assert.equal(playback.toggleSound(), true);

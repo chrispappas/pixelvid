@@ -26,6 +26,9 @@ export class Playback {
   private listeners = new Set<() => void>();
   private request?: number;
   private last = 0;
+  private ended = false;
+  /** Called once each time the animation plays to the end, not when paused there. */
+  onEnded?: () => void;
 
   constructor(animation: Animation, audio: AudioContext, muted: boolean) {
     this.animation = animation;
@@ -77,6 +80,9 @@ export class Playback {
       this.request = requestAnimationFrame(this.tick);
     }
     if (changed) for (const listener of this.listeners) listener();
+    const ended = this.wantsToPlay && next.time >= this.animation.duration;
+    if (ended && !this.ended) this.onEnded?.();
+    this.ended = ended;
   }
 
   private tick = (now: number) => {

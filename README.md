@@ -127,7 +127,7 @@ async function play() {
 
 ### In both
 
-The player starts right away. To remember whether someone muted it, use `defaultMuted` and `onMutedChange` in React, or `default-muted` and `@muted-change` in Vue. To switch to another animation, give the player a new `key`.
+The player starts right away. To remember whether someone muted it, use `defaultMuted` and `onMutedChange` in React, or `default-muted` and `@muted-change` in Vue. To do something when it plays to the end, such as starting the next video, use `onEnded` in React or `@ended` in Vue. To switch to another animation, give the player a new `key`.
 
 ### Font
 

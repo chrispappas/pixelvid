@@ -45,6 +45,8 @@ export type PixelPlayerProps = {
   defaultMuted?: boolean;
   /** Called when someone presses the mute button, for remembering their choice. */
   onMutedChange?: (muted: boolean) => void;
+  /** Called when the animation plays to the end, for example to start the next one. */
+  onEnded?: () => void;
 };
 
 /**
@@ -52,11 +54,19 @@ export type PixelPlayerProps = {
  * Load it and the animation with import(), so they aren't downloaded until someone presses play.
  * To switch to another animation, give the player a new `key`.
  */
-export function PixelPlayer({ animation, title, audio, defaultMuted = false, onMutedChange }: PixelPlayerProps) {
+export function PixelPlayer({
+  animation,
+  title,
+  audio,
+  defaultMuted = false,
+  onMutedChange,
+  onEnded,
+}: PixelPlayerProps) {
   const { duration, width, height, ink } = animation;
   const player = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [playback] = useState(() => new Playback(animation, audio, defaultMuted));
+  playback.onEnded = () => onEnded?.();
   const getState = () => playback.state;
   const { time, playing, muted } = useSyncExternalStore(playback.subscribe, getState, getState);
 

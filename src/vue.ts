@@ -49,11 +49,14 @@ export const PixelPlayer = defineComponent({
   emits: {
     /** When someone presses the mute button, for remembering their choice. */
     mutedChange: (muted: boolean) => typeof muted === 'boolean',
+    /** When the animation plays to the end, for example to start the next one. */
+    ended: () => true,
   },
   setup(props, { emit }) {
     // An AudioContext doesn't work through the proxy that ref() puts around it, and drawing is slower through one.
     const animation = toRaw(props.animation);
     const playback = new Playback(animation, toRaw(props.audio), props.defaultMuted);
+    playback.onEnded = () => emit('ended');
     const state = shallowRef(playback.state);
     const player = ref<HTMLElement>();
     const canvas = ref<HTMLCanvasElement>();

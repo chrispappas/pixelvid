@@ -1,6 +1,6 @@
 {
   "name": "pixelvid",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Tiny pixel-art videos drawn and scored by code, with no media files.",
   "keywords": [
     "pixel-art",

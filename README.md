@@ -148,7 +148,7 @@ No font is included. Text is drawn at multiples of 9 pixels, which suits pixel f
 
 ### Examples
 
-[`example`](example) has two longer videos, [a rocket](example/rocket.ts) and [a frog](example/frog.ts), and a page that plays them in each framework. The front page explains how it all works, with demos that use no framework:
+[`example`](example) has three longer videos, [a rocket](example/rocket.ts), [a frog](example/frog.ts) and [a jungle river](example/jungle.ts) with more detailed art, and a page that plays them in each framework. The front page explains how it all works, with demos that use no framework:
 
 - React: [`example/react/Video.tsx`](example/react/Video.tsx)
 - Vue: [`example/vue/Video.vue`](example/vue/Video.vue)

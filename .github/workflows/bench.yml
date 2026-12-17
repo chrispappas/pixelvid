@@ -27,7 +27,7 @@ jobs:
         env:
           BASELINE: ${{ inputs.baseline }}
         run: npm run bench:docker -- ${BASELINE:+--baseline "$BASELINE"}
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: bench-results
           path: bench/results

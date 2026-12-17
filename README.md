@@ -127,7 +127,7 @@ async function play() {
 
 ### In both
 
-The player starts right away. To remember whether someone muted it, use `defaultMuted` and `onMutedChange` in React, or `default-muted` and `@muted-change` in Vue. To do something when it plays to the end, such as starting the next video, use `onEnded` in React or `@ended` in Vue. To switch to another animation, give the player a new `key`.
+The player starts right away. To remember whether someone muted it, use `defaultMuted` and `onMutedChange` in React, or `default-muted` and `@muted-change` in Vue. To do something when it plays to the end, such as starting the next video, use `onEnded` in React or `@ended` in Vue. To save power on fast screens, `maxFps={60}` in React or `:max-fps="60"` in Vue limits how many pictures are drawn a second. To switch to another animation, give the player a new `key`.
 
 ### Font
 
@@ -142,7 +142,9 @@ No font is included. Text is drawn at multiples of 9 pixels, which suits pixel f
 
 ### Without a framework
 
-`drawFrame(ctx, video, time)` draws any moment on a canvas, and `new Soundtrack(audio, video).play(time)`, called on every frame, plays the sound that goes with it. Text isn't drawn: `sceneAt(video, time)` gives you the scene, whose `caption` and `labels` you show on top.
+`new Painter(canvas, video).draw(time)` draws any moment on a canvas. Make one painter and keep it, since it reuses its memory. It sets the canvas to the video's size, so enlarge it with CSS and `image-rendering: pixelated`. `drawFrame(ctx, video, time)` does the same on any `Ctx`, such as a canvas you also draw other things on, but is slower.
+
+`new Soundtrack(audio, video).play(time)`, called on every frame, plays the sound that goes with it. Text isn't drawn: `sceneAt(video, time)` gives you the scene, whose `caption` and `labels` you show on top.
 
 ### Examples
 
@@ -226,11 +228,12 @@ A summary and charts collect them at the bottom. Run it in your own browser with
 
 `npm run bench` plays the same videos in headless Chromium with this checkout and with the previous release, taking turns, five times each. It writes the medians to `bench/results/<version>.json`. Machines differ and CI is noisy, so the number to trust is how each release compares with the one before it, measured together. The page's history chart chains those comparisons across releases.
 
-| Option             |                                                                       |
-| ------------------ | --------------------------------------------------------------------- |
-| `--baseline 0.1.0` | Compare with a chosen release, or `none` to skip the comparison       |
-| `--runs 3`         | Fewer runs are quicker but noisier. A full run takes about 10 minutes |
-| `--only plasma`    | Only some videos, by id, separated by commas                          |
+| Option             |                                                                                                                                                      |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--baseline 0.1.0` | Compare with a chosen release, or `none` to skip the comparison                                                                                      |
+| `--runs 3`         | Fewer runs are quicker but noisier. A full run takes about 10 minutes                                                                                |
+| `--only plasma`    | Only some videos, by id, separated by commas                                                                                                         |
+| `--gpu --out file` | Draw with your graphics card, and save the results somewhere else. Without it, everything is drawn by the processor, so that machines compare better |
 
 Pass options after `--`, as in `npm run bench -- --runs 1`.
 

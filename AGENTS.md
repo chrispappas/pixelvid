@@ -15,6 +15,7 @@ Pixel-art videos drawn and scored by code. This file is for working on the packa
 | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `src/animation.ts`                                    | Types, drawing helpers, scenes, frames, the wipe                                                                |
 | `src/synth.ts`, `src/soundtrack.ts`, `src/sounds.ts`  | The two instruments; music and timing; ready-made effects                                                       |
+| `src/painter.ts`                                      | The fast way to a canvas: draws a frame in memory, then puts it on the canvas at once                           |
 | `src/audio.ts`                                        | The one shared `AudioContext`                                                                                   |
 | `src/playback.ts`                                     | Everything both players share: clock, seeking, mute, text layout, icons. Not exported.                          |
 | `src/react.tsx`, `src/vue.ts`, `src/player.css`       | The markup of each player, and their shared styles                                                              |
@@ -27,7 +28,8 @@ Pixel-art videos drawn and scored by code. This file is for working on the packa
 
 - The same `t` always draws the same frame, whatever was drawn before it.
 - Text is real text in an SVG over the canvas, never drawn on it.
-- `Ctx` lists only the canvas features that keep edges sharp. If you add one, `src/canvas.ts` and the recorder in `example/home/demos.ts` must support it too.
+- `Ctx` lists only the canvas features that keep edges sharp. If you add one, `src/canvas.ts`, `src/painter.ts` and the recorder in `example/home/demos.ts` must support it too.
+- `Painter` and `PixelCanvas` draw the same frames, pixel for pixel. A test compares the two.
 - The core (`index`, `sounds` and what they import) has no dependencies and doesn't touch the DOM when imported. React, Vue and Vite stay optional peers, each imported by only its own entry point.
 - Both players behave the same and make the same markup. Put shared behavior in `playback.ts`. A test compares the two.
 - `example` has only original content: no real brands or businesses.

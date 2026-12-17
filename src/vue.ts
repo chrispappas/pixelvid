@@ -1,6 +1,16 @@
-import { defineComponent, h, onBeforeUnmount, onMounted, ref, shallowRef, toRaw, watch, type PropType } from 'vue';
-import { drawFrame, type Animation } from './animation.ts';
-import { clock, describe, hasSound, icons, Playback, textAt, toggleFullscreen, type IconName } from './playback.ts';
+import {
+  defineComponent,
+  h,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  shallowRef,
+  toRaw,
+  watchEffect,
+  type PropType,
+} from 'vue';
+import type { Animation } from './animation.ts';
+import { clock, describe, hasSound, icons, Playback, toggleFullscreen, type IconName } from './playback.ts';
 
 const icon = (name: IconName) =>
   h('svg', { viewBox: '0 0 12 12', 'shape-rendering': 'crispEdges', 'aria-hidden': 'true' }, [
@@ -9,8 +19,7 @@ const icon = (name: IconName) =>
 
 // The text is real text on top of the canvas, so the browser draws it sharply at any size.
 // Text drawn on the canvas would be enlarged along with the pixel art, and come out blurry.
-function pixelText(animation: Animation, time: number) {
-  const { lines, labels } = textAt(animation, time);
+function pixelText(animation: Animation, { lines, labels }: Playback['text']) {
   return h(
     'svg',
     { class: 'pixelvid-text', viewBox: `0 0 ${animation.width} ${animation.height}`, 'aria-hidden': 'true' },
@@ -45,6 +54,8 @@ export const PixelPlayer = defineComponent({
     /** From `startAudio`, called in the click that opened the player. */
     audio: { type: Object as PropType<AudioContext>, required: true },
     defaultMuted: Boolean,
+    /** The most pictures to draw a second, to save power. As many as the screen shows if left out. */
+    maxFps: Number,
   },
   emits: {
     /** When someone presses the mute button, for remembering their choice. */
@@ -57,34 +68,57 @@ export const PixelPlayer = defineComponent({
     const animation = toRaw(props.animation);
     const playback = new Playback(animation, toRaw(props.audio), props.defaultMuted);
     playback.onEnded = () => emit('ended');
-    const state = shallowRef(playback.state);
+    watchEffect(() => {
+      playback.maxFps = props.maxFps;
+    });
+    // Apart, so that each part of the player is drawn again only when something in it changes, not on every frame.
+    const playing = ref(playback.state.playing);
+    const muted = ref(playback.state.muted);
+    const text = shallowRef(playback.text);
+    const position = ref(playback.position);
     const player = ref<HTMLElement>();
     const canvas = ref<HTMLCanvasElement>();
     const playButton = ref<HTMLButtonElement>();
 
-    const draw = () => drawFrame(canvas.value!.getContext('2d')!, animation, state.value.time);
-    watch(() => state.value.time, draw, { flush: 'post' });
-    let unsubscribe: (() => void) | undefined;
+    const stops: (() => void)[] = [];
     onMounted(() => {
-      draw();
-      unsubscribe = playback.subscribe(() => {
-        state.value = playback.state;
-      });
+      stops.push(
+        playback.show(canvas.value!),
+        playback.subscribe(() => {
+          playing.value = playback.state.playing;
+          muted.value = playback.state.muted;
+          text.value = playback.text;
+          position.value = playback.position;
+        }),
+      );
       // Takes over the focus from the play button it replaces.
       playButton.value!.focus();
     });
-    onBeforeUnmount(() => unsubscribe?.());
+    onBeforeUnmount(() => stops.forEach((stop) => stop()));
 
     const toggle = () => playback.toggle();
     const { duration, width, height, ink } = animation;
-    return () => {
-      const { time, playing, muted } = state.value;
-      return h(
+    const Text = () => pixelText(animation, text.value);
+    const Position = () => [
+      h('input', {
+        type: 'range',
+        min: 0,
+        max: duration,
+        step: 0.1,
+        value: position.value,
+        onInput: (e: Event) => playback.seek(Number((e.target as HTMLInputElement).value)),
+        'aria-label': 'Position',
+        'aria-valuetext': `${clock(position.value)} of ${clock(duration)}`,
+      }),
+      h('span', `${clock(position.value)} / ${clock(duration)}`),
+    ];
+    return () =>
+      h(
         'div',
         {
           class: 'pixelvid-player',
           ref: player,
-          'data-playing': playing,
+          'data-playing': playing.value,
           style: { aspectRatio: `${width} / ${height}`, background: ink },
         },
         [
@@ -96,31 +130,21 @@ export const PixelPlayer = defineComponent({
             role: 'img',
             'aria-label': describe(props.title, animation),
           }),
-          pixelText(animation, time),
+          h(Text),
           h('div', { class: 'pixelvid-controls' }, [
-            h('button', { ref: playButton, onClick: toggle, 'aria-label': playing ? 'Pause' : 'Play' }, [
-              icon(playing ? 'pause' : 'play'),
+            h('button', { ref: playButton, onClick: toggle, 'aria-label': playing.value ? 'Pause' : 'Play' }, [
+              icon(playing.value ? 'pause' : 'play'),
             ]),
-            h('input', {
-              type: 'range',
-              min: 0,
-              max: duration,
-              step: 0.1,
-              value: time,
-              onInput: (e: Event) => playback.seek(Number((e.target as HTMLInputElement).value)),
-              'aria-label': 'Position',
-              'aria-valuetext': `${clock(time)} of ${clock(duration)}`,
-            }),
-            h('span', `${clock(time)} / ${clock(duration)}`),
+            h(Position),
             hasSound(animation) &&
               h(
                 'button',
                 {
                   onClick: () => emit('mutedChange', playback.toggleSound()),
                   'aria-label': 'Mute',
-                  'aria-pressed': muted,
+                  'aria-pressed': muted.value,
                 },
-                [icon(muted ? 'muted' : 'sound')],
+                [icon(muted.value ? 'muted' : 'sound')],
               ),
             document.fullscreenEnabled &&
               h(
@@ -134,6 +158,5 @@ export const PixelPlayer = defineComponent({
           ]),
         ],
       );
-    };
   },
 });

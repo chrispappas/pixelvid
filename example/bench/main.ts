@@ -1,3 +1,4 @@
+import * as pixelvid from 'pixelvid';
 import { drawFrame, sceneAt, Soundtrack, startAudio, type Animation } from 'pixelvid';
 import { videos, type BenchVideo } from './videos/index.ts';
 import { barChart, sparkline } from './charts.ts';
@@ -47,21 +48,19 @@ function stats(xs: number[]): Stats {
 
 const scale = () => Number($<HTMLSelectElement>('scale').value);
 
-function sizeCanvas(c: HTMLCanvasElement | OffscreenCanvas, video: Animation, k: number) {
-  c.width = video.width * k;
-  c.height = video.height * k;
-}
-
-function draw(
-  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
-  video: Animation,
-  time: number,
-  k: number,
-) {
-  ctx.save();
-  ctx.scale(k, k);
-  drawFrame(ctx as CanvasRenderingContext2D, video, time);
-  ctx.restore();
+/**
+ * Draws frames the way that release's players do: on a canvas of the video's own size, which CSS enlarges.
+ * Releases before 0.3 have no `Painter`, and this page is also built with those, as the baseline.
+ */
+function painter(canvas: HTMLCanvasElement | OffscreenCanvas, video: Animation): (time: number) => void {
+  if ('Painter' in pixelvid) {
+    const p = new pixelvid.Painter(canvas, video);
+    return (time) => p.draw(time);
+  }
+  canvas.width = (video as Animation).width;
+  canvas.height = (video as Animation).height;
+  const ctx = (canvas as HTMLCanvasElement).getContext('2d')!;
+  return (time) => drawFrame(ctx, video, time);
 }
 
 /** Text in the default browser font, laid over the canvas like the player does. */
@@ -92,9 +91,8 @@ function playRealtime(
   onMeter: (fps: number, p95: number, jank: number) => void,
   audio?: AudioContext,
 ) {
-  sizeCanvas(screen, video, k);
-  const ctx = screen.getContext('2d')!;
-  ctx.imageSmoothingEnabled = false;
+  const draw = painter(screen, video);
+  screen.style.width = `${video.width * k}px`;
   const soundtrack = audio ? new Soundtrack(audio, video) : undefined;
   const drawMs: number[] = [];
   const overlayMs: number[] = [];
@@ -111,7 +109,7 @@ function playRealtime(
       last = ts;
       const time = Math.min((ts - start) / 1000, video.duration);
       const a = performance.now();
-      draw(ctx, video, time, k);
+      draw(time);
       const b = performance.now();
       renderOverlay(video, time, k);
       const c = performance.now();
@@ -140,15 +138,15 @@ function playRealtime(
 }
 
 /** Renders every 60fps frame of the video back to back, repeating until at least 1s of work is measured. */
-function renderOffscreen(video: Animation, k: number) {
+function renderOffscreen(video: Animation) {
   const c = new OffscreenCanvas(1, 1);
-  sizeCanvas(c, video, k);
+  const draw = painter(c, video);
   const ctx = c.getContext('2d')!;
   const step = 1 / 60;
   let frames = 0;
   const t0 = performance.now();
   do {
-    for (let time = 0; time <= video.duration; time += step, frames++) draw(ctx, video, time, k);
+    for (let time = 0; time <= video.duration; time += step, frames++) draw(time);
     ctx.getImageData(0, 0, 1, 1); // flush GPU-backed work so it's counted
   } while (performance.now() - t0 < 1000);
   const ms = performance.now() - t0;
@@ -169,7 +167,7 @@ async function run(entry: BenchVideo, audio?: AudioContext) {
   meter.hidden = true;
   now.textContent = `Rendering ${entry.name} off-screen…`;
   await new Promise((r) => setTimeout(r, 50));
-  const off = renderOffscreen(video, k);
+  const off = renderOffscreen(video);
 
   const iv = stats(rt.intervals);
   const result: Result = {

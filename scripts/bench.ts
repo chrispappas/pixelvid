@@ -3,6 +3,7 @@
 //   npm run bench                       compare with the newest release older than package.json's version
 //   npm run bench -- --baseline 0.1.0   compare with a chosen release, or `none`
 //   npm run bench -- --runs 3 --only plasma,sprite-swarm
+//   npm run bench -- --gpu --out gpu.json   draw with this machine's graphics card
 //
 // Both builds run in the same browser, taking turns, so a slow or busy machine slows both alike. The ratios
 // between them are what to trust; raw timings change with the machine.
@@ -25,9 +26,12 @@ const { values: args } = parseArgs({
     scale: { type: 'string', default: '3' },
     only: { type: 'string' },
     out: { type: 'string' },
+    gpu: { type: 'boolean', default: false },
   },
 });
 const runs = Number(args.runs);
+// The results that are kept have to be comparable, and graphics cards aren't.
+if (args.gpu && !args.out) throw new Error('--gpu needs --out, so it does not replace the results of a release');
 const version: string = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
 
 // The newest published release below this version, or the one before it when this version is already out.
@@ -152,9 +156,9 @@ if (baseline) sites.baseline = await buildPage('baseline', baselineAliases(basel
 const server = await serve(sites);
 
 const browser = await chromium.launch({
-  // Software rendering, and no throttling of a page the OS thinks is hidden: the same on every machine.
+  // Software rendering unless asked, and no throttling of a page the OS thinks is hidden: the same on every machine.
   args: [
-    '--disable-gpu',
+    ...(args.gpu ? ['--enable-gpu', '--use-angle=gl', '--ignore-gpu-blocklist'] : ['--disable-gpu']),
     '--disable-background-timer-throttling',
     '--disable-renderer-backgrounding',
     '--disable-backgrounding-occluded-windows',

@@ -83,11 +83,13 @@ export function rect(ctx: Ctx, color: string, x: number, y: number, w: number, h
 export function sprite(ctx: Ctx, art: string[], colors: Record<string, string>, x: number, y: number) {
   const left = Math.round(x - art[0].length / 2);
   const top = Math.round(y - art.length / 2);
-  art.forEach((row, dy) =>
-    [...row].forEach((c, dx) => {
-      if (c !== '.') rect(ctx, colors[c], left + dx, top + dy, 1, 1);
-    }),
-  );
+  art.forEach((row, dy) => {
+    // Neighbors of the same color are drawn as one rectangle.
+    for (let from = 0, to = 0; from < row.length; from = to) {
+      while (to < row.length && row[to] === row[from]) to++;
+      if (row[from] !== '.') rect(ctx, colors[row[from]], left + from, top + dy, to - from, 1);
+    }
+  });
 }
 
 /** The scene playing at `time`, and how many seconds into it we are. */

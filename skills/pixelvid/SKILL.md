@@ -150,13 +150,14 @@ export const zap: Sound = (s, when) => {
 
 ## Playing it
 
-Use `PixelPlayer` from `pixelvid/react` or `pixelvid/vue`, and import `pixelvid/player.css` once. Props: `animation`, `title`, `audio`, `defaultMuted`, `onMutedChange` (React) or `@muted-change` (Vue), and `onEnded` (React) or `@ended` (Vue), called once each time it plays to the end.
+Use `PixelPlayer` from `pixelvid/react` or `pixelvid/vue`, and import `pixelvid/player.css` once. Props: `animation`, `title`, `audio`, `defaultMuted`, `onMutedChange` (React) or `@muted-change` (Vue), and `onEnded` (React) or `@ended` (Vue), called once each time it plays to the end. `maxFps` (`:max-fps` in Vue) is optional and limits the pictures drawn a second.
 
 - Call `startAudio()` first thing in the click handler, before any `await`. Otherwise browsers block the sound.
 - Load the player and the video with `import()` inside that handler, so they aren't downloaded until someone presses play.
 - The player is for browsers only. Don't render it on a server.
 - In Vue, keep the animation and the `AudioContext` in `shallowRef`, not `ref`.
 - To switch videos, give the player a new `key`.
+- Without a framework, keep one `new Painter(canvas, video)` and call its `draw(time)` on every frame. It's faster than `drawFrame(ctx, video, time)`.
 
 For thumbnails, add `thumbnails()` from `pixelvid/vite` to the Vite plugins and `pixelvid/thumbnail` to `types` in `tsconfig.json`. Then `import url from './flower.ts?thumbnail'`.
 

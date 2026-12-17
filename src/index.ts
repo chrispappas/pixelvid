@@ -20,5 +20,6 @@ export {
   type Scene,
 } from './animation.ts';
 export { startAudio } from './audio.ts';
+export { Painter } from './painter.ts';
 export { every, renderSoundtrack, soundEvents, Soundtrack, type SoundEvent } from './soundtrack.ts';
 export { Synth, type Hiss, type Sound, type Tone } from './synth.ts';

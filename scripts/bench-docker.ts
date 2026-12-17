@@ -9,10 +9,13 @@ const root = resolve(import.meta.dirname, '..');
 const playwright = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')).devDependencies.playwright;
 const image = `mcr.microsoft.com/playwright:v${playwright}-noble`;
 
-// The container runs as root. Give the files it writes back to whoever owns this checkout.
+// The container runs as root. With Docker, give the files it writes back to whoever owns this checkout. Rootless
+// Podman (also behind a `docker` command) already maps the container's root to you, and a chown would undo that.
+const podman = spawnSync('docker', ['--version'], { encoding: 'utf8' }).stdout.includes('podman');
 const { uid, gid } = statSync(resolve(root, 'package.json'));
+const chown = podman ? '' : `chown -R ${uid}:${gid} dist bench;`;
 
-const inside = `npm ci --silent && npm run bench -- "$@"; code=$?; chown -R ${uid}:${gid} dist bench; exit $code`;
+const inside = `npm ci --silent && npm run bench -- "$@"; code=$?; ${chown} exit $code`;
 
 const { status } = spawnSync(
   'docker',

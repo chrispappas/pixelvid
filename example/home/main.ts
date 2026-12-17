@@ -2,6 +2,7 @@ import { pickTheme } from '../theme.ts';
 import { createApp } from 'vue';
 import thumbnail from '../frog.ts?thumbnail';
 import jungle from '../jungle.ts?thumbnail';
+import landing from '../landing.ts?thumbnail';
 import Carousel from './Carousel.vue';
 import { drawLogo } from './logo.ts';
 import stars from '../bench/videos/parallax-stars.ts?thumbnail';
@@ -29,6 +30,12 @@ createApp(Carousel, {
       blurb: 'A bigger screen, drawn one pixel at a time with shading, insects and a hungry frog.',
       thumbnail: jungle,
       load: () => import('../jungle.ts'),
+    },
+    {
+      title: 'One small bounce',
+      blurb: 'A rocket lands, a ramp rolls out and an astronaut plants a flag, with stars drifting at three speeds.',
+      thumbnail: landing,
+      load: () => import('../landing.ts'),
     },
   ],
 }).mount('#video');

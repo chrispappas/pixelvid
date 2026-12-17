@@ -1,34 +1,11 @@
 import { animation, clamp, ease, every, noise, rect, type Ctx, type Sound } from 'pixelvid';
+import { ellipse, fill, ring } from 'pixelvid/shapes';
 import { ding, giggle, gulp, plop, slurp } from 'pixelvid/sounds';
 
 // A bigger screen than usual, drawn one pixel at a time with shading, instead of enlarged sprites.
 const W = 384;
 const H = 216;
 const SHORE = 138;
-
-/** A filled ellipse, built from 1-pixel rows. */
-function ellipse(ctx: Ctx, color: string, cx: number, cy: number, rx: number, ry: number) {
-  const rows = Math.max(1, Math.round(ry));
-  for (let y = -rows; y <= rows; y++) {
-    const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y / (rows + 0.5)) ** 2)));
-    rect(ctx, color, Math.round(cx) - w, Math.round(cy) + y, w * 2 + 1, 1);
-  }
-}
-
-/** Just the outline of an ellipse, for ripples. */
-function ring(ctx: Ctx, color: string, cx: number, cy: number, rx: number, ry: number) {
-  const rows = Math.max(1, Math.round(ry));
-  for (let y = -rows; y <= rows; y++) {
-    const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y / (rows + 0.5)) ** 2)));
-    const left = Math.round(cx) - w;
-    const right = Math.round(cx) + w;
-    if (Math.abs(y) === rows) rect(ctx, color, left, Math.round(cy) + y, right - left + 1, 1);
-    else {
-      rect(ctx, color, left, Math.round(cy) + y, 2, 1);
-      rect(ctx, color, right - 1, Math.round(cy) + y, 2, 1);
-    }
-  }
-}
 
 // The jungle is made once, from noise, and drawn the same way every frame.
 const farTrees = Array.from({ length: 16 }, (_, i) => ({
@@ -54,7 +31,7 @@ function far(ctx: Ctx, t: number) {
   for (const { x, w } of farTrees) {
     rect(ctx, '#355f4e', x, 40, w, SHORE - 40);
     rect(ctx, '#41705a', x, 40, 1, SHORE - 40);
-    ellipse(ctx, '#2b5444', x + w / 2, 52, 14, 9);
+    fill(ctx, '#2b5444', ellipse(x + w / 2, 52, 14, 9));
   }
   // Mist along the water
   rect(ctx, '#5e9274', 0, SHORE - 10, W, 4);
@@ -88,8 +65,8 @@ function trunk(ctx: Ctx, x: number, w: number, top: number) {
 function leaves(ctx: Ctx, t: number) {
   for (const { x, y, r, shade } of canopy) {
     const sway = Math.round(Math.sin(t * 0.7 + x * 0.05) * 1);
-    ellipse(ctx, LEAVES[shade], x + sway, y, r, r * 0.6);
-    ellipse(ctx, LIGHT_LEAVES[shade], x + sway - r * 0.25, y - r * 0.2, r * 0.55, r * 0.3);
+    fill(ctx, LEAVES[shade], ellipse(x + sway, y, r, r * 0.6));
+    fill(ctx, LIGHT_LEAVES[shade], ellipse(x + sway - r * 0.25, y - r * 0.2, r * 0.55, r * 0.3));
   }
 }
 
@@ -244,21 +221,21 @@ function frog(ctx: Ctx, cx: number, cy: number, s: number, look: Look) {
   // Legs, tucked in at the sides
   for (const side of [-1, 1]) {
     const leg = at(side * 12, 6);
-    ellipse(ctx, '#1d4a1c', leg.x, leg.y, 6 * s + out, 3 * s + out);
-    ellipse(ctx, '#3f9a34', leg.x, leg.y, 6 * s, 3 * s);
-    ellipse(ctx, '#62bd48', leg.x - side * s, leg.y - s, 3 * s, 1.2 * s);
+    fill(ctx, '#1d4a1c', ellipse(leg.x, leg.y, 6 * s + out, 3 * s + out));
+    fill(ctx, '#3f9a34', ellipse(leg.x, leg.y, 6 * s, 3 * s));
+    fill(ctx, '#62bd48', ellipse(leg.x - side * s, leg.y - s, 3 * s, 1.2 * s));
   }
   // Body: outline, shadow, color, then highlight
   const body = at(0, 0);
-  ellipse(ctx, '#1d4a1c', body.x, body.y, 15 * s + out, 9 * s + out);
-  ellipse(ctx, '#2f7f2a', body.x, body.y, 15 * s, 9 * s);
-  ellipse(ctx, '#4caf3c', body.x, body.y - s, 14 * s, 7.5 * s);
-  ellipse(ctx, '#7bd35a', body.x - 4 * s, body.y - 5 * s, 6 * s, 2 * s);
+  fill(ctx, '#1d4a1c', ellipse(body.x, body.y, 15 * s + out, 9 * s + out));
+  fill(ctx, '#2f7f2a', ellipse(body.x, body.y, 15 * s, 9 * s));
+  fill(ctx, '#4caf3c', ellipse(body.x, body.y - s, 14 * s, 7.5 * s));
+  fill(ctx, '#7bd35a', ellipse(body.x - 4 * s, body.y - 5 * s, 6 * s, 2 * s));
   // Throat, which swells when it swallows
   const throat = at(0, 5);
   const puff = 1 + look.gulp * 0.6;
-  ellipse(ctx, '#bfe08a', throat.x, throat.y, 9 * s * puff, 3.2 * s * puff);
-  ellipse(ctx, '#e2f4b4', throat.x, throat.y - s * puff, 6 * s * puff, 1.6 * s * puff);
+  fill(ctx, '#bfe08a', ellipse(throat.x, throat.y, 9 * s * puff, 3.2 * s * puff));
+  fill(ctx, '#e2f4b4', ellipse(throat.x, throat.y - s * puff, 6 * s * puff, 1.6 * s * puff));
   // Spots
   for (const [x, y, r] of [
     [-9, -2, 1.6],
@@ -266,14 +243,14 @@ function frog(ctx: Ctx, cx: number, cy: number, s: number, look: Look) {
     [3, -6, 1],
   ]) {
     const spot = at(x, y);
-    ellipse(ctx, '#2f7f2a', spot.x, spot.y, r * s, r * s * 0.7);
+    fill(ctx, '#2f7f2a', ellipse(spot.x, spot.y, r * s, r * s * 0.7));
   }
   // Rosy cheeks
   if (look.cheeks > 0) {
     for (const side of [-1, 1]) {
       const cheek = at(side * 10, 2);
-      ellipse(ctx, '#e3829a', cheek.x, cheek.y, 2.6 * s * look.cheeks, 1.4 * s * look.cheeks);
-      ellipse(ctx, '#f3a8b8', cheek.x - s * 0.6, cheek.y - s * 0.4, s * look.cheeks, 0.5 * s * look.cheeks);
+      fill(ctx, '#e3829a', ellipse(cheek.x, cheek.y, 2.6 * s * look.cheeks, 1.4 * s * look.cheeks));
+      fill(ctx, '#f3a8b8', ellipse(cheek.x - s * 0.6, cheek.y - s * 0.4, s * look.cheeks, 0.5 * s * look.cheeks));
     }
   }
   // Mouth: a wide line whose ends curl up as it smiles
@@ -287,11 +264,11 @@ function frog(ctx: Ctx, cx: number, cy: number, s: number, look: Look) {
   // Eyes on top
   for (const side of [-1, 1]) {
     const eye = at(side * 8, -8);
-    ellipse(ctx, '#1d4a1c', eye.x, eye.y, 5 * s + out, 4.6 * s + out);
-    ellipse(ctx, '#4caf3c', eye.x, eye.y, 5 * s, 4.6 * s);
-    ellipse(ctx, '#f4f1d0', eye.x, eye.y + 0.3 * s, 3.6 * s, 3.3 * s);
-    ellipse(ctx, '#d8b640', eye.x, eye.y + 0.3 * s, 2.6 * s, 2.5 * s);
-    ellipse(ctx, '#121812', eye.x, eye.y + 0.3 * s, 2.2 * s, 1.2 * s);
+    fill(ctx, '#1d4a1c', ellipse(eye.x, eye.y, 5 * s + out, 4.6 * s + out));
+    fill(ctx, '#4caf3c', ellipse(eye.x, eye.y, 5 * s, 4.6 * s));
+    fill(ctx, '#f4f1d0', ellipse(eye.x, eye.y + 0.3 * s, 3.6 * s, 3.3 * s));
+    fill(ctx, '#d8b640', ellipse(eye.x, eye.y + 0.3 * s, 2.6 * s, 2.5 * s));
+    fill(ctx, '#121812', ellipse(eye.x, eye.y + 0.3 * s, 2.2 * s, 1.2 * s));
     rect(ctx, '#ffffff', Math.round(eye.x - 1.6 * s), Math.round(eye.y - 1.4 * s), Math.max(1, s), Math.max(1, s));
     // The lid comes down from the top: all the way to blink, partway for a happy squint.
     const lid = look.blink * 7 * s;
@@ -309,16 +286,16 @@ function frog(ctx: Ctx, cx: number, cy: number, s: number, look: Look) {
 }
 
 function lilyPad(ctx: Ctx, cx: number, cy: number) {
-  ellipse(ctx, '#173a2a', cx + 2, cy + 2, 32, 8);
-  ellipse(ctx, '#2f7d3a', cx, cy, 31, 8);
-  ellipse(ctx, '#45a04a', cx - 2, cy - 1, 28, 6);
-  ellipse(ctx, '#6cc160', cx - 10, cy - 3, 9, 2);
+  fill(ctx, '#173a2a', ellipse(cx + 2, cy + 2, 32, 8));
+  fill(ctx, '#2f7d3a', ellipse(cx, cy, 31, 8));
+  fill(ctx, '#45a04a', ellipse(cx - 2, cy - 1, 28, 6));
+  fill(ctx, '#6cc160', ellipse(cx - 10, cy - 3, 9, 2));
   // Veins, and the notch that every lily pad has
   for (let i = 1; i < 6; i++) rect(ctx, '#2f7d3a', cx - 26 + i * 9, cy - 1, 1, 3);
   for (let y = 0; y <= 8; y++) rect(ctx, '#2c5c50', cx + 4 + Math.round(y * 0.6), cy + y, Math.round(y * 0.9) + 1, 1);
   // A small flower at the back
-  ellipse(ctx, '#f2a6c4', cx + 20, cy - 5, 4, 2);
-  ellipse(ctx, '#ffe3ef', cx + 20, cy - 6, 2, 1);
+  fill(ctx, '#f2a6c4', ellipse(cx + 20, cy - 5, 4, 2));
+  fill(ctx, '#ffe3ef', ellipse(cx + 20, cy - 6, 2, 1));
   rect(ctx, '#ffd84d', cx + 20, cy - 6, 1, 1);
 }
 
@@ -353,8 +330,8 @@ function tongue(ctx: Ctx, from: Point, to: Point) {
     rect(ctx, '#a83a5a', x - 1, y, 3, 2);
     rect(ctx, '#ff7d9c', x - 1, y - 1, 3, 1);
   }
-  ellipse(ctx, '#a83a5a', to.x, to.y, 3, 2);
-  ellipse(ctx, '#ff9ab4', to.x - 1, to.y - 1, 1, 1);
+  fill(ctx, '#a83a5a', ellipse(to.x, to.y, 3, 2));
+  fill(ctx, '#ff9ab4', ellipse(to.x - 1, to.y - 1, 1, 1));
 }
 
 const chirp: Sound = (s, when) => {
@@ -376,15 +353,15 @@ function blur(ctx: Ctx, t: number) {
     const x = noise(i + 1200) * W + Math.sin(t * 0.4 + i) * 4;
     const y = noise(i + 1300) * 150;
     const r = 8 + noise(i + 1400) * 16;
-    ellipse(ctx, noise(i + 1500) > 0.5 ? '#2f6a48' : '#3a7a50', x, y, r, r);
+    fill(ctx, noise(i + 1500) > 0.5 ? '#2f6a48' : '#3a7a50', ellipse(x, y, r, r));
   }
   for (let i = 0; i < 10; i++) {
     const glow = 0.5 + Math.sin(t * 1.6 + i * 2) * 0.5;
     if (glow < 0.3) continue;
     const x = noise(i + 1600) * W;
     const y = 20 + noise(i + 1700) * 120;
-    ellipse(ctx, '#8a9a4a', x, y, 5, 5);
-    ellipse(ctx, '#d8d878', x, y, 3, 3);
+    fill(ctx, '#8a9a4a', ellipse(x, y, 5, 5));
+    fill(ctx, '#d8d878', ellipse(x, y, 3, 3));
   }
   rect(ctx, '#2c5c50', 0, 186, W, H - 186);
   rect(ctx, '#4f8a7a', 0, 186, W, 1);
@@ -404,7 +381,7 @@ export default animation({
         jungle(ctx, t);
         const x = padX(t);
         const y = PAD_Y + bob(t);
-        ring(ctx, '#4f8a7a', x, PAD_Y + 2, 36 + ((t * 6) % 10), 10 + ((t * 6) % 10) / 3);
+        fill(ctx, '#4f8a7a', ring(x, PAD_Y + 2, 36 + ((t * 6) % 10), 10 + ((t * 6) % 10) / 3));
         lilyPad(ctx, x, y);
         // The tongue goes out, then comes back with the fly.
         const reach = t < SNAP + OUT ? clamp((t - SNAP) / OUT) : 1 - clamp((t - SNAP - OUT) / BACK);

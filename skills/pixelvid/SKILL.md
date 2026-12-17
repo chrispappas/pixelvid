@@ -13,7 +13,7 @@ The types in `node_modules/pixelvid/dist/*.d.ts` are the exact reference. The RE
 
 1. **The same `t` must always draw the same frame.** `t` is seconds since the _scene_ began. Work out everything from `t`. No `Math.random()` (use `noise(n)`), no `Date`, no variables that change between frames.
 2. **Paint the whole screen every frame**, starting with a background `rect`. Nothing is cleared for you.
-3. **Draw only with `rect` and `sprite`**, plus `ctx.save`, `restore`, `translate` and `scale`. The `Ctx` type has nothing else: no paths, arcs, rotation, gradients, images or `globalAlpha`. Build circles and slopes from 1-pixel strips, and fake see-through light with in-between colors.
+3. **Draw only with `rect` and `sprite`**, plus `ctx.save`, `restore`, `translate` and `scale`, or the shapes in `pixelvid/shapes`, which are built from them. The `Ctx` type has nothing else: no paths, arcs, rotation, gradients, images or `globalAlpha`. Fake see-through light with in-between colors.
 4. **Never draw text as art.** Use `caption` and `labels`.
 5. **Enlarge by whole numbers only.** `translate` by whole pixels: round first, because only `rect` and `sprite` round for you. `scale(-1, 1)` flips.
 6. **Write colors as `#rrggbb`.** Thumbnails and Node previews reject anything else.
@@ -106,6 +106,16 @@ export default animation({
 - A caption has at most 2 lines, split with `\n`, of about 40 characters. It types out at 32 characters a second, so leave time to read it: about 3 seconds for a few words, 5 for one full line and 7 for two.
 - A label's `x` is its middle (the screen's middle if left out) and its `y` is its baseline. Use a `size` of 9, 18 or 27. It is about `text.length * 6 * size / 9` pixels wide, so keep `x` at least half of that from both edges. Give dark text a light `shadow`.
 - Every scene but the first opens with a blocky wipe lasting `WIPE_SECONDS` (0.4). Labels are hidden during it, so start important action after it.
+
+## Shapes
+
+`pixelvid/shapes` builds round and slanted things from 1-pixel rows. Use it instead of writing your own:
+
+- `fill(ctx, color, shape)` paints any shape. `color` can also be a function of `x, y` that returns a color, for shading.
+- Shapes: `circle(cx, cy, r)`, `ellipse(cx, cy, rx, ry)`, `ring(cx, cy, rx, ry, thickness?)`, `frame(x, y, w, h, thickness?)`, `triangle(a, b, c)`, `polygon(points)` and `line(x0, y0, x1, y1)`. Points are `{ x, y }`.
+- A circle of radius `r` is `2 * r + 1` pixels across. Polygon corners sit between pixels, like `rect`'s, so a polygon from 0 to 10 covers the same pixels as a `rect` 10 wide.
+- Shaded, with colors from darkest to lightest: `sphere(ctx, colors, cx, cy, r)`, `ovoid(ctx, colors, cx, cy, rx, ry)`, and `prism(ctx, { front, top, side }, x, y, w, h, depth)` for a box. Light comes from the top left. Pass `{ x, y }` as the last argument to move it.
+- A new shape is `{ top, bottom, row(y) }`, where `row` returns the `[from, to]` runs it fills on that row, both ends filled.
 
 ## Motion
 

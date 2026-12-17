@@ -58,4 +58,4 @@ npm publish
 git push --follow-tags
 ```
 
-Pushing the tag starts the Benchmark workflow. It compares the new version with the one before it and opens a pull request that adds `bench/results/<version>.json`. Merge it to add the release to the history on the benchmark page.
+Pushing the tag starts the Benchmark workflow. It compares the new version with the one before it and opens a pull request that adds `bench/results/<version>.json`. It merges itself once CI passes, which adds the release to the history on the benchmark page.

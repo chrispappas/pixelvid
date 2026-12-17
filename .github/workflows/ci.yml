@@ -1,7 +1,9 @@
 # Checks every pull request, including Dependabot's, the same way the Demo workflow checks main.
+# The Benchmark workflow starts it by hand for its own pull requests, which don't trigger it by themselves.
 name: CI
 on:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read

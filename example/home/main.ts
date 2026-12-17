@@ -1,10 +1,12 @@
-import '../theme.ts';
+import { pickTheme } from '../theme.ts';
 import { createApp } from 'vue';
 import thumbnail from '../frog.ts?thumbnail';
 import jungle from '../jungle.ts?thumbnail';
 import Carousel from './Carousel.vue';
 import stars from '../bench/videos/parallax-stars.ts?thumbnail';
 import { frameBuilder, frogs, soundBoard, tunePlayer } from './demos.ts';
+
+pickTheme();
 
 // The player is the Vue one. The demos in the article need only pixelvid itself.
 createApp(Carousel, {

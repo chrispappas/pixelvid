@@ -1,14 +1,14 @@
 {
   "version": "0.2.0",
   "baseline": "0.1.0",
-  "date": "2026-12-17T04:59:22.205Z",
+  "date": "2026-12-17T05:47:49.996Z",
   "runs": 5,
   "scale": 3,
   "env": {
     "browser": "Chromium 160.0.8195.19",
     "os": "linux x64",
-    "cores": 16,
-    "node": "v24.21.0",
+    "cores": 4,
+    "node": "v26.15.0",
     "ci": false
   },
   "videos": [
@@ -18,22 +18,22 @@
       "level": 1,
       "current": {
         "fps": 60.3,
-        "drawP50": 0.005,
-        "drawP95": 0.01,
-        "drawP99": 0.015,
-        "offscreenFps": 56449.3
+        "drawP50": 0.01,
+        "drawP95": 0.015,
+        "drawP99": 0.035,
+        "offscreenFps": 38949.5
       },
       "baseline": {
         "fps": 60.3,
-        "drawP50": 0.005,
-        "drawP95": 0.01,
-        "drawP99": 0.015,
-        "offscreenFps": 56769.3
+        "drawP50": 0.01,
+        "drawP95": 0.015,
+        "drawP99": 0.025,
+        "offscreenFps": 40871.3
       },
       "speedup": {
         "drawP50": null,
         "drawP95": null,
-        "offscreen": 0.994
+        "offscreen": 0.953
       }
     },
     {
@@ -42,22 +42,22 @@
       "level": 2,
       "current": {
         "fps": 60.2,
-        "drawP50": 0.2,
-        "drawP95": 0.23,
-        "drawP99": 0.29,
-        "offscreenFps": 2479.7
+        "drawP50": 0.16,
+        "drawP95": 0.195,
+        "drawP99": 0.225,
+        "offscreenFps": 2637.2
       },
       "baseline": {
         "fps": 60.2,
-        "drawP50": 0.195,
-        "drawP95": 0.24,
-        "drawP99": 0.295,
-        "offscreenFps": 2471.5
+        "drawP50": 0.155,
+        "drawP95": 0.185,
+        "drawP99": 0.2,
+        "offscreenFps": 2642.2
       },
       "speedup": {
-        "drawP50": 0.975,
-        "drawP95": 1.043,
-        "offscreen": 1.003
+        "drawP50": 0.969,
+        "drawP95": 0.949,
+        "offscreen": 0.998
       }
     },
     {
@@ -66,22 +66,22 @@
       "level": 3,
       "current": {
         "fps": 60.2,
-        "drawP50": 0.57,
-        "drawP95": 0.63,
-        "drawP99": 0.71,
-        "offscreenFps": 870.6
+        "drawP50": 0.43,
+        "drawP95": 0.455,
+        "drawP99": 0.475,
+        "offscreenFps": 915.9
       },
       "baseline": {
         "fps": 60.2,
-        "drawP50": 0.565,
-        "drawP95": 0.665,
-        "drawP99": 0.765,
-        "offscreenFps": 876.3
+        "drawP50": 0.435,
+        "drawP95": 0.455,
+        "drawP99": 0.47,
+        "offscreenFps": 915
       },
       "speedup": {
-        "drawP50": 0.991,
-        "drawP95": 1.056,
-        "offscreen": 0.993
+        "drawP50": 1.012,
+        "drawP95": 1,
+        "offscreen": 1.001
       }
     },
     {
@@ -90,22 +90,22 @@
       "level": 4,
       "current": {
         "fps": 60.2,
-        "drawP50": 1.98,
-        "drawP95": 2.175,
-        "drawP99": 2.405,
-        "offscreenFps": 240.7
+        "drawP50": 1.55,
+        "drawP95": 1.625,
+        "drawP99": 1.745,
+        "offscreenFps": 262.1
       },
       "baseline": {
         "fps": 60.2,
-        "drawP50": 1.99,
-        "drawP95": 2.265,
-        "drawP99": 2.67,
-        "offscreenFps": 242.5
+        "drawP50": 1.555,
+        "drawP95": 1.63,
+        "drawP99": 1.7,
+        "offscreenFps": 263.1
       },
       "speedup": {
-        "drawP50": 1.005,
-        "drawP95": 1.041,
-        "offscreen": 0.993
+        "drawP50": 1.003,
+        "drawP95": 1.003,
+        "offscreen": 0.996
       }
     },
     {
@@ -113,23 +113,23 @@
       "name": "Per-pixel plasma",
       "level": 5,
       "current": {
-        "fps": 55.2,
-        "drawP50": 13.32,
-        "drawP95": 14.145,
-        "drawP99": 15.36,
-        "offscreenFps": 57
+        "fps": 57.6,
+        "drawP50": 12.565,
+        "drawP95": 13.01,
+        "drawP99": 15.735,
+        "offscreenFps": 62.4
       },
       "baseline": {
-        "fps": 55,
-        "drawP50": 13.39,
-        "drawP95": 14.205,
-        "drawP99": 15.615,
-        "offscreenFps": 57.3
+        "fps": 57.8,
+        "drawP50": 12.52,
+        "drawP95": 12.9,
+        "drawP99": 15.335,
+        "offscreenFps": 62.6
       },
       "speedup": {
-        "drawP50": 1.005,
-        "drawP95": 1.004,
-        "offscreen": 0.995
+        "drawP50": 0.996,
+        "drawP95": 0.992,
+        "offscreen": 0.997
       }
     },
     {
@@ -137,23 +137,23 @@
       "name": "Kitchen sink",
       "level": 6,
       "current": {
-        "fps": 56.4,
-        "drawP50": 3.895,
-        "drawP95": 20.305,
-        "drawP99": 21.44,
-        "offscreenFps": 112.6
+        "fps": 57.5,
+        "drawP50": 3.17,
+        "drawP95": 18.17,
+        "drawP99": 18.495,
+        "offscreenFps": 125.3
       },
       "baseline": {
-        "fps": 56.6,
-        "drawP50": 3.865,
-        "drawP95": 19.875,
-        "drawP99": 20.925,
-        "offscreenFps": 113.9
+        "fps": 57.4,
+        "drawP50": 3.165,
+        "drawP95": 18.25,
+        "drawP99": 18.49,
+        "offscreenFps": 125.9
       },
       "speedup": {
-        "drawP50": 0.992,
-        "drawP95": 0.979,
-        "offscreen": 0.989
+        "drawP50": 0.998,
+        "drawP95": 1.004,
+        "offscreen": 0.995
       }
     }
   ]

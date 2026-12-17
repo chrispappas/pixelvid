@@ -1,5 +1,5 @@
 # Benchmarks each release against the one before it, in the same Docker image as `npm run bench:docker`,
-# then opens a pull request that adds bench/results/<version>.json.
+# then opens a pull request that adds bench/results/<version>.json and merges itself once CI passes.
 name: Benchmark
 on:
   push:
@@ -11,6 +11,7 @@ on:
         required: false
 
 permissions:
+  actions: write # to start the CI workflow
   contents: write
   pull-requests: write
 
@@ -45,3 +46,7 @@ jobs:
           git push origin "$branch"
           gh pr create --base main --head "$branch" --title "Benchmark results for $version" \
             --body "From the [Benchmark run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) for ${{ github.ref_name }}."
+          # A pull request opened with this workflow's token doesn't start other workflows, so start CI here.
+          # Its `test` check lands on the pull request, which then merges once that passes.
+          gh workflow run ci.yml --ref "$branch"
+          gh pr merge --auto --squash "$branch"

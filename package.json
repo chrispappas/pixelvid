@@ -56,7 +56,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "bench": "npm run build && node scripts/bench.ts",
-    "bench:docker": "docker run --rm --ipc=host -v \"$PWD\":/work -v /work/node_modules -v /work/.bench -w /work mcr.microsoft.com/playwright:v1.66.0-noble sh -c 'npm ci --silent && npm run bench -- \"$@\"; code=$?; chown -R $(stat -c %u:%g package.json) dist bench; exit $code' bench"
+    "bench:docker": "node scripts/bench-docker.ts"
   },
   "peerDependencies": {
     "react": "^19.0.0",

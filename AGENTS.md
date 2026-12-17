@@ -16,6 +16,7 @@ Pixel-art videos drawn and scored by code. This file is for working on the packa
 | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `src/animation.ts`                                    | Types, drawing helpers, scenes, frames, the wipe                                                                |
 | `src/synth.ts`, `src/soundtrack.ts`, `src/sounds.ts`  | The two instruments; music and timing; ready-made effects                                                       |
+| `src/shapes.ts`                                       | Circles, polygons, lines and shaded solids, all built from `rect`                                               |
 | `src/painter.ts`                                      | The fast way to a canvas: draws a frame in memory, then puts it on the canvas at once                           |
 | `src/audio.ts`                                        | The one shared `AudioContext`                                                                                   |
 | `src/playback.ts`                                     | Everything both players share: clock, seeking, mute, text layout, icons. Not exported.                          |

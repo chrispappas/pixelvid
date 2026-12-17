@@ -19,6 +19,7 @@ The players need React 19 or Vue 3.5, and the thumbnail plugin needs Vite 8. Ins
 | ------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | `pixelvid`                                                    | Scenes, drawing helpers, frames, the synthesizer and soundtracks           |
 | `pixelvid/sounds`                                             | Ready-made sound effects                                                   |
+| `pixelvid/shapes`                                             | Circles, polygons, lines, shaded spheres and boxes, built from rectangles  |
 | `pixelvid/react` or `pixelvid/vue`, and `pixelvid/player.css` | The player                                                                 |
 | `pixelvid/vite`, `pixelvid/thumbnail`                         | The plugin that draws thumbnails during the build, and its types           |
 | `pixelvid/canvas`                                             | A small canvas for Node that saves PNG files                               |
@@ -80,7 +81,7 @@ export default animation({
 
 - **The same `t` must always draw the same frame.** Work out every position from `t`. Don't remember anything between frames, and use `noise(n)` instead of `Math.random()`.
 - **Put text in `caption` or `labels`**, never on the canvas, where it would be enlarged and blurry.
-- **Draw with `rect` and `sprite`**, which round to whole pixels. Scenes get only the parts of a canvas that keep edges sharp.
+- **Draw with `rect` and `sprite`**, which round to whole pixels, or with the [shapes](#shapes) built from them. Scenes get only the parts of a canvas that keep edges sharp.
 - **Only enlarge art by whole numbers.**
 
 ## Play it
@@ -154,6 +155,39 @@ No font is included. Text is drawn at multiples of 9 pixels, which suits pixel f
 - Vue: [`example/vue/Video.vue`](example/vue/Video.vue)
 
 They're [live here](https://chrispappas.github.io/pixelvid/). To run them yourself, clone this repository and run `npm install`, then `npm run example`.
+
+## Shapes
+
+`pixelvid/shapes` draws the shapes a canvas would draw with paths, as rows of whole pixels, so their edges stay sharp:
+
+```ts
+// shapes.ts
+import type { Ctx } from 'pixelvid';
+import { circle, ellipse, fill, line, ovoid, polygon, prism, ring, sphere, triangle } from 'pixelvid/shapes';
+
+export function draw(ctx: Ctx) {
+  fill(ctx, '#ff5d8f', circle(20, 20, 8));
+  fill(ctx, '#4de1ff', ellipse(50, 20, 12, 6));
+  fill(ctx, '#ffd84d', ring(80, 20, 9, 9, 2));
+  fill(ctx, '#6cf08a', triangle({ x: 96, y: 30 }, { x: 108, y: 10 }, { x: 120, y: 30 }));
+  fill(
+    ctx,
+    '#c77aa8',
+    polygon([
+      { x: 126, y: 30 },
+      { x: 132, y: 10 },
+      { x: 146, y: 14 },
+      { x: 140, y: 30 },
+    ]),
+  );
+  fill(ctx, '#ff9a3d', line(150, 10, 170, 30));
+  sphere(ctx, ['#2b2466', '#4a3f9e', '#6b5cc8', '#c8c0ff'], 20, 60, 11);
+  ovoid(ctx, ['#5a2a0a', '#8a4a1a', '#c87a3a', '#ffe0b0'], 50, 60, 8, 12);
+  prism(ctx, { front: '#4a8fd0', top: '#9fd0ff', side: '#2a5a90' }, 70, 52, 24, 18, 16);
+}
+```
+
+Each shape is a `Shape`: the rows from `top` to `bottom`, and on each row the runs of pixels it fills. `fill` paints one in a color, or in the colors a `Shade` picks for each pixel, and draws neighbors of the same color as one rectangle. `shadeRound` is the shading `sphere` and `ovoid` use, lit from the top left unless you give another direction. To draw something new, write your own `Shape` or `Shade` and pass it to `fill`.
 
 ## Sound
 

@@ -25,6 +25,7 @@ import {
 import { PixelCanvas } from 'pixelvid/canvas';
 import { preview } from 'pixelvid/preview';
 import * as sounds from 'pixelvid/sounds';
+import { circle, fill, frame as outline, line, polygon, prism, ring, sphere, type Shape } from 'pixelvid/shapes';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { PixelPlayer as ReactPlayer } from 'pixelvid/react';
@@ -503,8 +504,89 @@ test('preview draws the moments asked for and finds mistakes', () => {
 });
 
 test('the core needs nothing else', () => {
-  for (const file of ['index', 'animation', 'painter', 'audio', 'synth', 'soundtrack', 'sounds', 'playback']) {
+  for (const file of [
+    'index',
+    'animation',
+    'painter',
+    'audio',
+    'synth',
+    'soundtrack',
+    'sounds',
+    'shapes',
+    'playback',
+  ]) {
     const code = readFileSync(new URL(`../dist/${file}.js`, import.meta.url), 'utf8');
     for (const [, from] of code.matchAll(/from '([^']+)'/g)) assert.match(from, /^\.\//, `${file} imports ${from}`);
   }
+});
+
+/** The pixels a shape fills, as "x,y". */
+function covered(shape: Shape) {
+  const filled = new Set<string>();
+  for (let y = shape.top; y <= shape.bottom; y++)
+    for (const [from, to] of shape.row(y)) for (let x = from; x <= to; x++) filled.add(`${x},${y}`);
+  return filled;
+}
+
+test('a circle is 2r + 1 pixels across and the same on every side', () => {
+  const filled = covered(circle(10, 10, 4));
+  const xs = [...filled].map((p) => Number(p.split(',')[0]));
+  assert.deepEqual([Math.min(...xs), Math.max(...xs)], [6, 14]);
+  for (const p of filled) {
+    const [x, y] = p.split(',').map(Number);
+    for (const mirror of [`${20 - x},${y}`, `${x},${20 - y}`, `${y},${x}`]) assert.ok(filled.has(mirror), mirror);
+  }
+});
+
+test('rings and frames are hollow', () => {
+  const round = covered(ring(10, 10, 5, 5, 2));
+  assert.ok(round.has('10,5') && round.has('10,6') && !round.has('10,7') && !round.has('10,10'));
+  const square = covered(outline(0, 0, 6, 5));
+  assert.equal(square.size, 6 * 5 - 4 * 3);
+});
+
+test('polygons that share an edge fill it once, with no gap', () => {
+  const at = (x: number, y: number) => ({ x, y });
+  const a = covered(polygon([at(0, 0), at(7, 0), at(0, 5)]));
+  const b = covered(polygon([at(7, 0), at(7, 5), at(0, 5)]));
+  assert.equal([...a].filter((p) => b.has(p)).length, 0);
+  assert.equal(a.size + b.size, 7 * 5);
+});
+
+test('a line reaches both ends with no gaps at any slope', () => {
+  for (const [x1, y1] of [
+    [9, 2],
+    [3, 9],
+    [-6, 7],
+    [0, 9],
+    [8, 0],
+  ]) {
+    const filled = covered(line(0, 0, x1, y1));
+    assert.ok(filled.has('0,0') && filled.has(`${x1},${y1}`), `to ${x1},${y1}`);
+    for (const p of filled) {
+      const [x, y] = p.split(',').map(Number);
+      const touching = [-1, 0, 1].some((dx) =>
+        [-1, 0, 1].some((dy) => (dx || dy) && filled.has(`${x + dx},${y + dy}`)),
+      );
+      assert.ok(touching, `${p} on the line to ${x1},${y1}`);
+    }
+  }
+});
+
+test('shaded shapes are lit from the top left, and draw runs of one color as one rectangle', () => {
+  const canvas = new PixelCanvas(24, 24);
+  sphere(canvas, ['#111111', '#555555', '#999999', '#dddddd'], 12, 12, 10);
+  const rows = pixels(canvas);
+  assert.ok(rows[8][8] > rows[16][16], `${rows[8][8]} should be lighter than ${rows[16][16]}`);
+  let calls = 0;
+  const counting = { fillRect: () => calls++ } as unknown as Ctx;
+  fill(counting, () => '#ffffff', circle(5, 5, 4));
+  assert.equal(calls, 9);
+});
+
+test('a prism has a front, a top and a side', () => {
+  const canvas = new PixelCanvas(40, 30);
+  prism(canvas, { front: '#ff0000', top: '#00ff00', side: '#0000ff' }, 5, 10, 20, 15, 10);
+  const rows = pixels(canvas);
+  assert.deepEqual([rows[17][15], rows[8][20], rows[17][30]], ['#ff0000', '#00ff00', '#0000ff']);
 });

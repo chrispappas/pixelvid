@@ -211,6 +211,35 @@ The package comes with a guide for coding agents, [`skills/pixelvid/SKILL.md`](s
   mkdir -p .claude/skills && cp -r node_modules/pixelvid/skills/pixelvid .claude/skills/
   ```
 
+## Benchmarks
+
+[The benchmark page](https://chrispappas.github.io/pixelvid/bench/) plays six videos that get harder for the engine, from one label up to a rectangle for every pixel. For each one it shows:
+
+- a live frame-rate meter
+- the frame rate and slowest 5% of draw times
+- a graph of the time to draw each frame
+- results to copy as JSON
+
+A summary and charts collect them at the bottom. Run it in your own browser with `npm run example`, then open `/bench/`.
+
+### Compare releases
+
+`npm run bench` plays the same videos in headless Chromium with this checkout and with the previous release, taking turns, five times each. It writes the medians to `bench/results/<version>.json`. Machines differ and CI is noisy, so the number to trust is how each release compares with the one before it, measured together. The page's history chart chains those comparisons across releases.
+
+| Option             |                                                                       |
+| ------------------ | --------------------------------------------------------------------- |
+| `--baseline 0.1.0` | Compare with a chosen release, or `none` to skip the comparison       |
+| `--runs 3`         | Fewer runs are quicker but noisier. A full run takes about 10 minutes |
+| `--only plasma`    | Only some videos, by id, separated by commas                          |
+
+Pass options after `--`, as in `npm run bench -- --runs 1`.
+
+### The same everywhere
+
+`npm run bench:docker` runs the benchmark inside the Playwright container image that matches the pinned Playwright version, so every machine uses the same browser, fonts and rendering. It works with Docker, or with Podman behind a `docker` command, such as the `podman-docker` package, rootless included.
+
+Pushing a release tag runs it on GitHub and opens a pull request with the new results. Merge it to add the release to the history.
+
 ## Work on it
 
 Needs Node 22.18 or newer. `npm test` builds the package, checks its types and runs the tests. [AGENTS.md](AGENTS.md) explains where things are and what to keep true, for people as well as agents. See [PUBLISHING.md](PUBLISHING.md) for releases.

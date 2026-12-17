@@ -8,7 +8,9 @@ export default defineConfig({
   plugins: [thumbnails(), react(), vue()],
   build: {
     rolldownOptions: {
-      input: ['index.html', 'react/index.html', 'vue/index.html'].map((page) => `${import.meta.dirname}/${page}`),
+      input: ['index.html', 'react/index.html', 'vue/index.html', 'bench/index.html'].map(
+        (page) => `${import.meta.dirname}/${page}`,
+      ),
     },
   },
 });

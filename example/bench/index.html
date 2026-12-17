@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>pixelvid benchmark</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>pixelvid benchmark</h1>
+      <p class="sub">
+        Plays each video once, timing every frame, then renders it again off-screen as fast as possible.
+      </p>
+      <div class="controls">
+        <button id="run-all">Run all</button>
+        <label
+          >Scale
+          <select id="scale">
+            <option>2</option>
+            <option selected>3</option>
+            <option>4</option>
+            <option>6</option></select
+          >×</label
+        >
+        <label><input type="checkbox" id="sound" /> Sound</label>
+        <span id="engine" class="level"></span>
+        <span id="env" class="muted"></span>
+      </div>
+    </header>
+
+    <section id="stage-wrap">
+      <div id="stage">
+        <canvas id="screen"></canvas>
+        <div id="overlay"></div>
+        <div id="fps-meter" hidden></div>
+      </div>
+      <div id="now" class="muted">Idle.</div>
+    </section>
+
+    <section>
+      <h2>Videos</h2>
+      <ol id="videos"></ol>
+    </section>
+
+    <section id="summary">
+      <h2>Summary</h2>
+      <p class="muted" id="summary-empty">No results yet.</p>
+      <div id="summary-body" hidden>
+        <table id="summary-table"></table>
+        <div class="charts">
+          <figure>
+            <figcaption>Draw time per frame (ms) — p50 bar, p95 whisker</figcaption>
+            <div id="chart-draw"></div>
+          </figure>
+          <figure>
+            <figcaption>Off-screen throughput (frames / second)</figcaption>
+            <div id="chart-throughput"></div>
+          </figure>
+        </div>
+        <button id="copy-all">Copy all results (JSON)</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>History</h2>
+      <p class="muted">
+        From <code>npm run bench</code>, one file per release in <code>bench/results</code>. Each release is measured
+        against the one before it on the same machine, so the chart chains those ratios rather than comparing raw
+        timings from different days.
+      </p>
+      <div id="history"></div>
+    </section>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

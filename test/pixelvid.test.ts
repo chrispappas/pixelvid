@@ -11,12 +11,14 @@ import {
   ease,
   every,
   noise,
+  Painter,
   rect,
   sceneAt,
   soundEvents,
   sprite,
   WIPE_SECONDS,
   type Animation,
+  type Ctx,
   type Scene,
   type Synth,
 } from 'pixelvid';
@@ -30,6 +32,7 @@ import { PixelPlayer as VuePlayer } from 'pixelvid/vue';
 import { createSSRApp } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { Playback, textAt } from '../dist/playback.js';
+import frog from '../example/frog.ts';
 import rocket from '../example/rocket.ts';
 
 const scene = (seconds: number, extra: Partial<Scene> = {}): Scene => ({ seconds, draw() {}, ...extra });
@@ -128,6 +131,82 @@ test('PixelCanvas moves, scales, flips and clips like a real canvas', () => {
   assert.equal(pixels(canvas, 3).length, 6);
   assert.throws(() => canvas.png(1.5), /whole number/);
   assert.throws(() => rect(canvas, 'red', 0, 0, 1, 1), /#1d2233/);
+});
+
+/** Stands in for a browser's canvas, and keeps the last picture put on it. */
+function fakeCanvas() {
+  Object.assign(globalThis, {
+    ImageData: class {
+      data: Uint8ClampedArray;
+      width: number;
+      height: number;
+      constructor(width: number, height: number) {
+        this.width = width;
+        this.height = height;
+        this.data = new Uint8ClampedArray(width * height * 4);
+      }
+    },
+  });
+  let image: ImageData;
+  const canvas = { width: 0, height: 0, getContext: () => ({ putImageData: (shown: ImageData) => (image = shown) }) };
+  const rows = () =>
+    Array.from({ length: image.height }, (_, y) =>
+      Array.from({ length: image.width }, (_, x) => {
+        const at = (y * image.width + x) * 4;
+        return `#${Buffer.from(image.data.subarray(at, at + 3)).toString('hex')}`;
+      }),
+    );
+  return { canvas: canvas as unknown as HTMLCanvasElement, rows };
+}
+
+test('sprite draws neighbors of the same color as one rectangle', () => {
+  const rects: unknown[] = [];
+  const ctx = { fillStyle: '', fillRect: (...box: number[]) => rects.push([ctx.fillStyle, ...box]) };
+  sprite(ctx as unknown as Ctx, ['AAB.', '.A.A'], { A: '#00ff00', B: '#0000ff' }, 2, 1);
+  assert.deepEqual(rects, [
+    ['#00ff00', 0, 0, 2, 1],
+    ['#0000ff', 2, 0, 1, 1],
+    ['#00ff00', 1, 1, 1, 1],
+    ['#00ff00', 3, 1, 1, 1],
+  ]);
+});
+
+test('Painter draws the same frames as PixelCanvas', () => {
+  // Flips, enlarges, goes off every edge, uses part pixels and forgets a restore.
+  const awkward = animation({
+    width: 40,
+    height: 30,
+    scenes: [
+      scene(1, {
+        draw(ctx, t) {
+          rect(ctx, '#102030', 0, 0, 40, 30);
+          ctx.save();
+          ctx.translate(20, 10);
+          ctx.scale(-2, 3);
+          sprite(ctx, ['AAB', 'B.A'], { A: '#ff8800', B: '#00ff88' }, t * 4, 1);
+          ctx.restore();
+          ctx.fillStyle = '#abcdef';
+          ctx.fillRect(3.4, 20.6, 17.5, 2.5);
+          rect(ctx, '#ffffff', -5, -5, 8, 8);
+          rect(ctx, '#ff00ff', 35, 25, 50, 50);
+          ctx.save();
+          ctx.translate(1, 1);
+        },
+      }),
+    ],
+  });
+  for (const video of [rocket, frog, awkward]) {
+    const { canvas, rows } = fakeCanvas();
+    const painter = new Painter(canvas, video);
+    assert.deepEqual([canvas.width, canvas.height], [video.width, video.height]);
+    for (let i = 0; i <= 12; i++) {
+      const time = (video.duration * i) / 12;
+      painter.draw(time);
+      const expected = new PixelCanvas(video.width, video.height);
+      drawFrame(expected, video, time);
+      assert.deepEqual(rows(), pixels(expected), `at ${time}`);
+    }
+  }
 });
 
 test('the same moment always draws the same frame, in any order', () => {
@@ -320,6 +399,59 @@ test('playback runs only while something is subscribed, and can pause, seek and 
   assert.equal(frame, undefined);
 });
 
+test('playback draws at most maxFps pictures a second, and keeps its time', () => {
+  let frame: ((now: number) => void) | undefined;
+  Object.assign(globalThis, {
+    requestAnimationFrame: (callback: typeof frame) => {
+      frame = callback;
+      return 1;
+    },
+    cancelAnimationFrame: () => {},
+  });
+  const audio = { currentTime: 0, state: 'suspended', resume() {} } as unknown as AudioContext;
+  /** How many pictures two seconds take on a 144 Hz screen, and the time it got to. */
+  const run = (maxFps?: number) => {
+    const playback = new Playback(animation({ scenes: [scene(9)] }), audio, true);
+    playback.maxFps = maxFps;
+    let drawn = 0;
+    const stop = playback.subscribe(() => drawn++);
+    const start = performance.now();
+    for (let i = 1; i <= 288; i++) frame?.(start + (i * 1000) / 144);
+    stop();
+    return [drawn, playback.state.time];
+  };
+  for (const [maxFps, expected] of [
+    [undefined, 288],
+    [144, 288],
+    [60, 120],
+    [5, 10],
+  ] as const) {
+    const [drawn, time] = run(maxFps);
+    assert.ok(Math.abs(drawn - expected) <= 2, `${drawn} pictures at ${maxFps}`);
+    assert.ok(time > 1.75 && time < 2.05, `${time}s at ${maxFps}`);
+  }
+});
+
+test('playback gives back the same text and position until they change', () => {
+  const audio = { currentTime: 0, state: 'suspended', resume() {} } as unknown as AudioContext;
+  const playback = new Playback(animation({ scenes: [scene(2.25, { caption: 'Hello' })] }), audio, true);
+  playback.toggle(); // paused
+  const at = (time: number) => {
+    playback.seek(time);
+    return playback.text;
+  };
+  assert.equal(at(1), at(1.5));
+  assert.notEqual(at(0.1), at(1));
+  for (let i = 0; i <= 22; i++) {
+    playback.seek(i / 10);
+    assert.equal(playback.position, i / 10);
+  }
+  playback.seek(1.99);
+  assert.equal(playback.position, 1.9);
+  playback.seek(2.25);
+  assert.equal(playback.position, 2.25);
+});
+
 test('preview draws the moments asked for and finds mistakes', () => {
   assert.deepEqual(preview(rocket).problems, []);
   const size = preview(rocket, { times: [1, 2], columns: 2, scale: 1 }).png;
@@ -371,7 +503,7 @@ test('preview draws the moments asked for and finds mistakes', () => {
 });
 
 test('the core needs nothing else', () => {
-  for (const file of ['index', 'animation', 'audio', 'synth', 'soundtrack', 'sounds', 'playback']) {
+  for (const file of ['index', 'animation', 'painter', 'audio', 'synth', 'soundtrack', 'sounds', 'playback']) {
     const code = readFileSync(new URL(`../dist/${file}.js`, import.meta.url), 'utf8');
     for (const [, from] of code.matchAll(/from '([^']+)'/g)) assert.match(from, /^\.\//, `${file} imports ${from}`);
   }

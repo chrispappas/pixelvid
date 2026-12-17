@@ -1,5 +1,6 @@
 // Everything the React and Vue players share: the clock, the sound, and what to show. They only add the markup.
 import { sceneAt, WIPE_SECONDS, type Animation } from './animation.ts';
+import { Painter } from './painter.ts';
 import { Soundtrack } from './soundtrack.ts';
 
 /** 12x12 pixel icons, drawn in the current text color. */
@@ -26,7 +27,13 @@ export class Playback {
   private listeners = new Set<() => void>();
   private request?: number;
   private last = 0;
+  private due = 0;
   private ended = false;
+  private textTime?: number;
+  private textKey = '';
+  private lastText: ReturnType<typeof textAt> = { lines: [], labels: [] };
+  /** The most pictures to draw a second. As many as the screen shows if left out. */
+  maxFps?: number;
   /** Called once each time the animation plays to the end, not when paused there. */
   onEnded?: () => void;
 
@@ -48,6 +55,38 @@ export class Playback {
       this.soundtrack.stop();
     };
   };
+
+  /** Draws the art on `canvas`, now and whenever the time changes. Returns a function that stops it. */
+  show(canvas: HTMLCanvasElement) {
+    const painter = new Painter(canvas, this.animation);
+    let drawn: number | undefined;
+    const draw = () => {
+      if (this.state.time !== drawn) painter.draw((drawn = this.state.time));
+    };
+    draw();
+    return this.subscribe(draw);
+  }
+
+  /** The text on the screen now. The same object until something in it changes, so players can skip drawing it. */
+  get text() {
+    const { time } = this.state;
+    if (time !== this.textTime) {
+      this.textTime = time;
+      const text = textAt(this.animation, time);
+      const key = JSON.stringify(text);
+      if (key !== this.textKey) {
+        this.textKey = key;
+        this.lastText = text;
+      }
+    }
+    return this.lastText;
+  }
+
+  /** Where the slider is: the time in steps of 0.1 seconds. */
+  get position() {
+    const { time } = this.state;
+    return time < this.animation.duration ? Math.floor(time * 10) / 10 : time;
+  }
 
   toggle() {
     this.audio.resume();
@@ -76,7 +115,7 @@ export class Playback {
     else if (next.playing) this.soundtrack.play(next.time);
     if (!next.playing) this.pauseClock();
     else if (this.request === undefined) {
-      this.last = performance.now();
+      this.last = this.due = performance.now();
       this.request = requestAnimationFrame(this.tick);
     }
     if (changed) for (const listener of this.listeners) listener();
@@ -86,10 +125,18 @@ export class Playback {
   }
 
   private tick = (now: number) => {
-    // Capped, so it carries on from the same spot after the tab was in the background.
-    const passed = Math.min(0.1, Math.max(0, now - this.last) / 1000);
-    this.last = now;
     this.request = requestAnimationFrame(this.tick);
+    const wait = this.maxFps ? 1000 / this.maxFps : 0;
+    // Capped, so it carries on from the same spot after the tab was in the background.
+    const passed = Math.min(Math.max(100, wait * 1.5), Math.max(0, now - this.last)) / 1000;
+    // Screens don't refresh at perfectly even times, so a millisecond early is fine.
+    if (wait && now < this.due - 1) {
+      if (!this.state.muted) this.soundtrack.play(this.state.time + passed);
+      return;
+    }
+    // Counted from when this one was due, so the average is right even if the screen's rate isn't a multiple.
+    this.due = Math.max(this.due + wait, now);
+    this.last = now;
     this.update({ time: Math.min(this.animation.duration, this.state.time + passed) });
   };
 

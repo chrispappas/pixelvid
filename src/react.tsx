@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { drawFrame, type Animation } from './animation.ts';
-import { clock, describe, hasSound, icons, Playback, textAt, toggleFullscreen, type IconName } from './playback.ts';
+import type { Animation } from './animation.ts';
+import { clock, describe, hasSound, icons, Playback, toggleFullscreen, type IconName } from './playback.ts';
+
+/** Draws the component again only when what `read` gives back changes, not on every frame. */
+const usePlayback = <T,>(playback: Playback, read: () => T) => useSyncExternalStore(playback.subscribe, read, read);
 
 function Icon({ name }: { name: IconName }) {
   return (
@@ -12,8 +15,8 @@ function Icon({ name }: { name: IconName }) {
 
 // The text is real text on top of the canvas, so the browser draws it sharply at any size.
 // Text drawn on the canvas would be enlarged along with the pixel art, and come out blurry.
-function PixelText({ animation, time }: { animation: Animation; time: number }) {
-  const { lines, labels } = textAt(animation, time);
+function PixelText({ animation, playback }: { animation: Animation; playback: Playback }) {
+  const { lines, labels } = usePlayback(playback, () => playback.text);
   return (
     <svg className="pixelvid-text" viewBox={`0 0 ${animation.width} ${animation.height}`} aria-hidden="true">
       {lines.map(({ key, x, y, shown, hidden }) => (
@@ -36,6 +39,27 @@ function PixelText({ animation, time }: { animation: Animation; time: number }) 
   );
 }
 
+function Position({ duration, playback }: { duration: number; playback: Playback }) {
+  const position = usePlayback(playback, () => playback.position);
+  return (
+    <>
+      <input
+        type="range"
+        min="0"
+        max={duration}
+        step="0.1"
+        value={position}
+        onChange={(e) => playback.seek(Number(e.target.value))}
+        aria-label="Position"
+        aria-valuetext={`${clock(position)} of ${clock(duration)}`}
+      />
+      <span>
+        {clock(position)} / {clock(duration)}
+      </span>
+    </>
+  );
+}
+
 export type PixelPlayerProps = {
   animation: Animation;
   /** Read out by screen readers, followed by the captions. */
@@ -43,6 +67,8 @@ export type PixelPlayerProps = {
   /** From `startAudio`, called in the click that opened the player. */
   audio: AudioContext;
   defaultMuted?: boolean;
+  /** The most pictures to draw a second, to save power. As many as the screen shows if left out. */
+  maxFps?: number;
   /** Called when someone presses the mute button, for remembering their choice. */
   onMutedChange?: (muted: boolean) => void;
   /** Called when the animation plays to the end, for example to start the next one. */
@@ -59,6 +85,7 @@ export function PixelPlayer({
   title,
   audio,
   defaultMuted = false,
+  maxFps,
   onMutedChange,
   onEnded,
 }: PixelPlayerProps) {
@@ -67,12 +94,11 @@ export function PixelPlayer({
   const canvas = useRef<HTMLCanvasElement>(null);
   const [playback] = useState(() => new Playback(animation, audio, defaultMuted));
   playback.onEnded = () => onEnded?.();
-  const getState = () => playback.state;
-  const { time, playing, muted } = useSyncExternalStore(playback.subscribe, getState, getState);
+  playback.maxFps = maxFps;
+  const playing = usePlayback(playback, () => playback.state.playing);
+  const muted = usePlayback(playback, () => playback.state.muted);
 
-  useEffect(() => {
-    drawFrame(canvas.current!.getContext('2d')!, animation, time);
-  }, [animation, time]);
+  useEffect(() => playback.show(canvas.current!), [playback]);
 
   const toggle = () => playback.toggle();
   function toggleSound() {
@@ -95,25 +121,13 @@ export function PixelPlayer({
         role="img"
         aria-label={describe(title, animation)}
       />
-      <PixelText animation={animation} time={time} />
+      <PixelText animation={animation} playback={playback} />
       <div className="pixelvid-controls">
         {/* Takes over the focus from the play button it replaces. */}
         <button autoFocus onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>
           <Icon name={playing ? 'pause' : 'play'} />
         </button>
-        <input
-          type="range"
-          min="0"
-          max={duration}
-          step="0.1"
-          value={time}
-          onChange={(e) => playback.seek(Number(e.target.value))}
-          aria-label="Position"
-          aria-valuetext={`${clock(time)} of ${clock(duration)}`}
-        />
-        <span>
-          {clock(time)} / {clock(duration)}
-        </span>
+        <Position duration={duration} playback={playback} />
         {hasSound(animation) && (
           <button onClick={() => toggleSound()} aria-label="Mute" aria-pressed={muted}>
             <Icon name={muted ? 'muted' : 'sound'} />

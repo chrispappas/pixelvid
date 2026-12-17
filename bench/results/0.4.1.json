@@ -1,0 +1,160 @@
+{
+  "version": "0.4.1",
+  "baseline": "0.4.0",
+  "date": "2026-12-17T08:01:46.047Z",
+  "runs": 5,
+  "scale": 3,
+  "env": {
+    "browser": "Chromium 160.0.8195.19",
+    "os": "linux x64",
+    "cores": 4,
+    "node": "v26.15.0",
+    "ci": false
+  },
+  "videos": [
+    {
+      "id": "hello-world",
+      "name": "Hello World",
+      "level": 1,
+      "current": {
+        "fps": 60.3,
+        "drawP50": 0.055,
+        "drawP95": 0.08,
+        "drawP99": 0.18,
+        "offscreenFps": 51133.3
+      },
+      "baseline": {
+        "fps": 60.3,
+        "drawP50": 0.055,
+        "drawP95": 0.075,
+        "drawP99": 0.105,
+        "offscreenFps": 51440
+      },
+      "speedup": {
+        "drawP50": 1,
+        "drawP95": 0.938,
+        "offscreen": 0.994
+      }
+    },
+    {
+      "id": "bouncing-sprites",
+      "name": "Bouncing sprites",
+      "level": 2,
+      "current": {
+        "fps": 60.2,
+        "drawP50": 0.095,
+        "drawP95": 0.13,
+        "drawP99": 0.185,
+        "offscreenFps": 18640.5
+      },
+      "baseline": {
+        "fps": 60.2,
+        "drawP50": 0.095,
+        "drawP95": 0.135,
+        "drawP99": 0.21,
+        "offscreenFps": 18705.1
+      },
+      "speedup": {
+        "drawP50": 1,
+        "drawP95": 1.038,
+        "offscreen": 0.997
+      }
+    },
+    {
+      "id": "parallax-stars",
+      "name": "Parallax stars",
+      "level": 3,
+      "current": {
+        "fps": 60.2,
+        "drawP50": 0.415,
+        "drawP95": 0.45,
+        "drawP99": 0.55,
+        "offscreenFps": 2737
+      },
+      "baseline": {
+        "fps": 60.2,
+        "drawP50": 0.415,
+        "drawP95": 0.455,
+        "drawP99": 0.71,
+        "offscreenFps": 2747.3
+      },
+      "speedup": {
+        "drawP50": 1,
+        "drawP95": 1.011,
+        "offscreen": 0.996
+      }
+    },
+    {
+      "id": "sprite-swarm",
+      "name": "Sprite swarm",
+      "level": 4,
+      "current": {
+        "fps": 60.2,
+        "drawP50": 0.53,
+        "drawP95": 0.58,
+        "drawP99": 0.78,
+        "offscreenFps": 2060.3
+      },
+      "baseline": {
+        "fps": 60.2,
+        "drawP50": 0.535,
+        "drawP95": 0.6,
+        "drawP99": 0.97,
+        "offscreenFps": 2052.7
+      },
+      "speedup": {
+        "drawP50": 1.009,
+        "drawP95": 1.034,
+        "offscreen": 1.004
+      }
+    },
+    {
+      "id": "plasma",
+      "name": "Per-pixel plasma",
+      "level": 5,
+      "current": {
+        "fps": 60.2,
+        "drawP50": 5.63,
+        "drawP95": 5.695,
+        "drawP99": 6.21,
+        "offscreenFps": 178.6
+      },
+      "baseline": {
+        "fps": 60.2,
+        "drawP50": 5.64,
+        "drawP95": 5.81,
+        "drawP99": 7.11,
+        "offscreenFps": 178.4
+      },
+      "speedup": {
+        "drawP50": 1.002,
+        "drawP95": 1.02,
+        "offscreen": 1.001
+      }
+    },
+    {
+      "id": "kitchen-sink",
+      "name": "Kitchen sink",
+      "level": 6,
+      "current": {
+        "fps": 60.1,
+        "drawP50": 1.755,
+        "drawP95": 5.775,
+        "drawP99": 6.155,
+        "offscreenFps": 416.4
+      },
+      "baseline": {
+        "fps": 60.1,
+        "drawP50": 1.745,
+        "drawP95": 5.775,
+        "drawP99": 5.97,
+        "offscreenFps": 418
+      },
+      "speedup": {
+        "drawP50": 0.994,
+        "drawP95": 1,
+        "offscreen": 0.996
+      }
+    }
+  ]
+}

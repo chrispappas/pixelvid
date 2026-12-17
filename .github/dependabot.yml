@@ -1,0 +1,25 @@
+# Opens pull requests that update dev dependencies and GitHub Actions. The package itself has no dependencies:
+# React, Vue and Vite are optional peers, whose ranges in package.json are changed by hand.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      # One pull request a week for everything that shouldn't break anything.
+      dev-dependencies:
+        dependency-type: development
+        update-types: [minor, patch]
+    commit-message:
+      prefix: chore
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: chore

@@ -215,6 +215,10 @@ The package comes with a guide for coding agents, [`skills/pixelvid/SKILL.md`](s
 
 Needs Node 22.18 or newer. `npm test` builds the package, checks its types and runs the tests. [AGENTS.md](AGENTS.md) explains where things are and what to keep true, for people as well as agents. See [PUBLISHING.md](PUBLISHING.md) for releases.
 
+### Benchmarks
+
+`npm run bench` plays the videos in `example/bench` in headless Chromium, with this checkout and with the previous release taking turns, and writes `bench/results/<version>.json`. The benchmark page shows every release's results. `npm run bench:docker` does the same inside the pinned Playwright image that CI uses, so results come from the same browser and fonts on any machine. It works with Docker or with Podman behind a `docker` command, such as the `podman-docker` package, rootless included.
+
 ## License
 
 [MIT](LICENSE)

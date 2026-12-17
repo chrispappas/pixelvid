@@ -7,21 +7,21 @@ Pixel-art videos drawn and scored by code. This file is for working on the packa
 - `npm install`, with Node 22.18 or newer
 - `npm test` builds `dist`, checks types, then runs every test. The tests import the built package, so don't run `node --test` alone after changing `src`.
 - `npm run example` serves the demo site. `npm run example:build` builds it.
-- `npm run bench` benchmarks this checkout against the previous release in headless Chromium and writes `bench/results/<version>.json`. `npm run bench:docker` does the same in the pinned Playwright image that CI uses. The benchmark page is `example/bench`.
+- `npm run bench` benchmarks this checkout against the previous release in headless Chromium and writes `bench/results/<version>.json`. `npm run bench:docker` does the same in the pinned Playwright image that CI uses, with Docker or with Podman behind a `docker` command (rootless too). Test changes to `scripts/bench-docker.ts` with both, since they differ in who owns the files the container writes. The benchmark page is `example/bench`.
 
 ## Where things are
 
-|                                                      |                                                                                           |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `src/animation.ts`                                   | Types, drawing helpers, scenes, frames, the wipe                                          |
-| `src/synth.ts`, `src/soundtrack.ts`, `src/sounds.ts` | The two instruments; music and timing; ready-made effects                                 |
-| `src/audio.ts`                                       | The one shared `AudioContext`                                                             |
-| `src/playback.ts`                                    | Everything both players share: clock, seeking, mute, text layout, icons. Not exported.    |
-| `src/react.tsx`, `src/vue.ts`, `src/player.css`      | The markup of each player, and their shared styles                                        |
-| `src/canvas.ts`, `src/vite.ts`, `src/preview.ts`     | The Node canvas that saves PNGs, the thumbnail plugin, and the preview with its checks    |
-| `example`                                            | The demo site: `index.html` and `home` are the article, `react` and `vue` the usage pages |
-| `example/bench`, `scripts/bench.ts`, `bench/results` | The benchmark page and its videos, the runner, and one result file per release            |
-| `test/pixelvid.test.ts`, `test/docs.test.ts`         | Behavior, and the code samples in the guides                                              |
+|                                                       |                                                                                                                 |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `src/animation.ts`                                    | Types, drawing helpers, scenes, frames, the wipe                                                                |
+| `src/synth.ts`, `src/soundtrack.ts`, `src/sounds.ts`  | The two instruments; music and timing; ready-made effects                                                       |
+| `src/audio.ts`                                        | The one shared `AudioContext`                                                                                   |
+| `src/playback.ts`                                     | Everything both players share: clock, seeking, mute, text layout, icons. Not exported.                          |
+| `src/react.tsx`, `src/vue.ts`, `src/player.css`       | The markup of each player, and their shared styles                                                              |
+| `src/canvas.ts`, `src/vite.ts`, `src/preview.ts`      | The Node canvas that saves PNGs, the thumbnail plugin, and the preview with its checks                          |
+| `example`                                             | The demo site: `index.html` and `home` are the article, `react` and `vue` the usage pages                       |
+| `example/bench`, `scripts/bench*.ts`, `bench/results` | The benchmark page and its videos, the runner and its Docker or Podman wrapper, and one result file per release |
+| `test/pixelvid.test.ts`, `test/docs.test.ts`          | Behavior, and the code samples in the guides                                                                    |
 
 ## Keep these true
 

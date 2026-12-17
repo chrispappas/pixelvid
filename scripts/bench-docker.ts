@@ -1,5 +1,6 @@
 // Runs `npm run bench` inside the Playwright Docker image that matches the Playwright in package.json, so every machine,
 // CI included, uses the same browser, fonts and rendering. Arguments are passed on: `npm run bench:docker -- --runs 3`.
+// Works with Docker, or Podman behind a `docker` command (for example the podman-docker package), rootless included.
 import { spawnSync } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';

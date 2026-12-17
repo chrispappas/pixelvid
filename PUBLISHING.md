@@ -42,20 +42,50 @@
 
 ## Every time after that
 
-Commit your changes, then raise the version. This also makes the commit and the tag:
+`main` only takes changes that have passed CI, so the new version goes through a pull request like everything else. The tag comes last, because merging makes a new commit.
 
-```bash
-npm version patch
-```
+1. Once the changes are merged, raise the version on a new branch, without a commit or a tag:
 
-Use `patch` for fixes and `minor` for new features. While the version starts with 0, also use `minor` for changes that break existing code. Then:
+   ```bash
+   git switch main && git pull --ff-only && git switch -c release
+   ```
 
-```bash
-npm publish
-```
+   ```bash
+   npm version minor --no-git-tag-version
+   ```
 
-```bash
-git push --follow-tags
-```
+   Use `patch` for fixes and `minor` for new features. While the version starts with 0, also use `minor` for changes that break existing code.
+
+2. Commit it and open a pull request, then merge that once CI passes:
+
+   ```bash
+   git commit -am "Release $(node -p "require('./package.json').version")" && git push -u origin release
+   ```
+
+   ```bash
+   gh pr create --fill
+   ```
+
+3. Publish from the merged `main`. This runs the tests first:
+
+   ```bash
+   git switch main && git pull --ff-only
+   ```
+
+   ```bash
+   npm publish
+   ```
+
+4. Tag what you published, and push only the tag:
+
+   ```bash
+   version="v$(node -p "require('./package.json').version")" && git tag -a "$version" -m "$version" && git push origin "$version"
+   ```
+
+5. Delete the branch, so its name is free for the next release. GitHub may have deleted its copy already:
+
+   ```bash
+   git branch -D release
+   ```
 
 Pushing the tag starts the Benchmark workflow. It compares the new version with the one before it and opens a pull request that adds `bench/results/<version>.json`. Approve its waiting workflows on the pull request (GitHub asks for that on pull requests a workflow opens). It merges itself once CI passes, which adds the release to the history on the benchmark page.

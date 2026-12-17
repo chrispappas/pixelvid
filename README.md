@@ -238,7 +238,7 @@ Pass options after `--`, as in `npm run bench -- --runs 1`.
 
 `npm run bench:docker` runs the benchmark inside the Playwright container image that matches the pinned Playwright version, so every machine uses the same browser, fonts and rendering. It works with Docker, or with Podman behind a `docker` command, such as the `podman-docker` package, rootless included.
 
-Pushing a release tag runs it on GitHub and opens a pull request with the new results, which merges itself once CI passes and adds the release to the history.
+Pushing a release tag runs it on GitHub and opens a pull request with the new results, which merges itself once you approve its CI run and it passes, adding the release to the history.
 
 ## Work on it
 

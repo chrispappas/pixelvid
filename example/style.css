@@ -2,13 +2,74 @@
   color-scheme: light dark;
   --pixelvid-accent: #ff5d5d;
 }
+/* Behind the page: one of four scenes, picked at random by theme.ts. Each is drawn small and enlarged with hard
+   edges, like the videos. */
+html {
+  min-height: 100%;
+  background-color: #0b0c1e;
+  image-rendering: pixelated;
+}
+html[data-theme='space'] {
+  background:
+    url('./backgrounds/space-planet.svg') right 8% top 10% / 320px 320px no-repeat fixed,
+    url('./backgrounds/space-ground.svg') bottom left / 512px 256px repeat-x fixed,
+    url('./backgrounds/space-stars.svg') 0 0 / 320px 320px fixed,
+    linear-gradient(#07081a 0 40%, #0a0b20 40% 65%, #0e0f2c 65% 85%, #121334 85%) fixed;
+}
+html[data-theme='forest'] {
+  /* Hills covered in trees, seen from above. It stretches to the height of the window. */
+  background: url('./backgrounds/forest-hills.svg') bottom left / auto 100% repeat-x fixed;
+  background-color: #215a2c;
+}
+html[data-theme='city'] {
+  background:
+    url('./backgrounds/city-moon.svg') right 10% top 10% / 144px 144px no-repeat fixed,
+    url('./backgrounds/city-buildings.svg') bottom left / 576px 360px repeat-x fixed,
+    url('./backgrounds/city-far.svg') bottom 120px left 40px / 384px 270px repeat-x fixed,
+    url('./backgrounds/city-stars.svg') 0 0 / 320px 320px fixed,
+    linear-gradient(#120f2e 0 30%, #1e1745 30% 50%, #33205a 50% 66%, #5a2a6a 66% 80%, #8a3a6e 80%) fixed;
+}
+html[data-theme='sunset'] {
+  background:
+    url('./backgrounds/sunset-hills.svg') bottom left / 256px 160px repeat-x fixed,
+    url('./backgrounds/sunset-sparkles.svg') 0 0 / 320px 320px fixed,
+    linear-gradient(
+        #2a1b5e 0 18%,
+        #3d1f78 18% 34%,
+        #5a2390 34% 48%,
+        #8a2a9a 48% 60%,
+        #c23a8e 60% 70%,
+        #ef5a6f 70% 79%,
+        #ff8a4c 79% 87%,
+        #ffc24a 87%
+      )
+      fixed;
+}
 body {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 32px 20px;
+  margin: 0;
+  padding: 40px 16px 120px;
   font:
     17px/1.5 system-ui,
     sans-serif;
+}
+/* The page itself sits on a card with a chunky border and a hard shadow. */
+main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 32px 32px;
+  border: 4px solid #14161c;
+  background: light-dark(#fffdf6, #1b1730);
+  box-shadow: 10px 10px 0 #14161c;
+  image-rendering: auto;
+}
+@media (max-width: 600px) {
+  main {
+    padding: 16px 18px 24px;
+    box-shadow: 6px 6px 0 #14161c;
+  }
+}
+h1 {
+  margin-top: 0;
 }
 h1,
 h2 {
@@ -115,4 +176,57 @@ figcaption {
   padding: 1px 4px;
   background: light-dark(#f1f3f6, #22262e);
   font-size: 0.9em;
+}
+
+/* The carousel at the top of the front page. */
+.carousel-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+.carousel-bar button,
+.carousel-dots button {
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+}
+.carousel-bar button {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  background: light-dark(#f1f3f6, #22262e);
+  color: inherit;
+  font-size: 24px;
+  line-height: 1;
+}
+.carousel-text {
+  flex: 1;
+  min-height: 2.6em;
+  line-height: 1.25;
+  text-align: center;
+}
+.carousel-text strong {
+  display: block;
+}
+.carousel-text span {
+  /* A blurb can break its line with \n. */
+  white-space: pre-line;
+  font-size: 15px;
+  opacity: 0.8;
+}
+.carousel-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.carousel-dots button {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  background: light-dark(#c8ccd4, #4a505c);
+}
+.carousel-dots button[aria-current='true'] {
+  background: var(--pixelvid-accent);
 }

@@ -1,14 +1,34 @@
+import '../theme.ts';
 import { createApp } from 'vue';
 import thumbnail from '../frog.ts?thumbnail';
 import jungle from '../jungle.ts?thumbnail';
-import Video from '../vue/Video.vue';
+import Carousel from './Carousel.vue';
+import stars from '../bench/videos/parallax-stars.ts?thumbnail';
 import { frameBuilder, frogs, soundBoard, tunePlayer } from './demos.ts';
 
 // The player is the Vue one. The demos in the article need only pixelvid itself.
-createApp(Video, { title: 'Lunch at the pond', thumbnail, load: () => import('../frog.ts') }).mount('#video');
-createApp(Video, { title: 'Down by the jungle river', thumbnail: jungle, load: () => import('../jungle.ts') }).mount(
-  '#jungle',
-);
+createApp(Carousel, {
+  slides: [
+    {
+      title: 'Lunch at the pond',
+      blurb: 'A frog, a fly and a burp. Small sprites made big, in under 2 KB.',
+      thumbnail,
+      load: () => import('../frog.ts'),
+    },
+    {
+      title: 'Parallax stars',
+      blurb: 'About 2,300 rectangles a frame: stars and hills moving at different speeds.\nFrom the benchmarks.',
+      thumbnail: stars,
+      load: () => import('../bench/videos/parallax-stars.ts'),
+    },
+    {
+      title: 'Down by the jungle river',
+      blurb: 'A bigger screen, drawn one pixel at a time with shading, insects and a hungry frog.',
+      thumbnail: jungle,
+      load: () => import('../jungle.ts'),
+    },
+  ],
+}).mount('#video');
 
 const figure = (id: string) => document.getElementById(id)!;
 frameBuilder(figure('frame'));

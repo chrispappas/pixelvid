@@ -3,6 +3,7 @@ import { createApp } from 'vue';
 import thumbnail from '../frog.ts?thumbnail';
 import jungle from '../jungle.ts?thumbnail';
 import Carousel from './Carousel.vue';
+import { drawLogo } from './logo.ts';
 import stars from '../bench/videos/parallax-stars.ts?thumbnail';
 import { frameBuilder, frogs, soundBoard, tunePlayer } from './demos.ts';
 
@@ -37,3 +38,5 @@ frameBuilder(figure('frame'));
 frogs(figure('frogs'));
 soundBoard(figure('sounds'));
 tunePlayer(figure('tune'));
+
+drawLogo(document.querySelector('.logo pre')!);

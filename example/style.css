@@ -71,6 +71,43 @@ main {
 h1 {
   margin-top: 0;
 }
+/* The text logo on the front page, on a dark panel. home/logo.ts turns it into pixels. */
+.logo {
+  margin: 0 0 20px;
+  padding: 14px;
+  background: #14162a;
+}
+.logo pre {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: none;
+  color: #ff5d8f;
+  font-size: 7px;
+  line-height: 1;
+}
+.logo-by {
+  display: block;
+  margin-top: 8px;
+  color: #c8c0ff;
+  font:
+    13px ui-monospace,
+    monospace;
+  letter-spacing: 0.05em;
+  text-align: center;
+  text-decoration: none;
+}
+.logo-by:hover,
+.logo-by:focus-visible {
+  color: #ff5d8f;
+  text-decoration: underline;
+}
+.logo svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: ui-monospace, monospace;
+}
 h1,
 h2 {
   line-height: 1.2;

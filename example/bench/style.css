@@ -1,0 +1,267 @@
+:root {
+  color-scheme: light dark;
+  --fg: #1d1f2e;
+  --bg: #fafafa;
+  --card: #fff;
+  --line: #dcdce4;
+  --muted: #6b6f80;
+  --accent: #3b6fe0;
+  --accent2: #c8d6f8;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fg: #e6e7ee;
+    --bg: #121320;
+    --card: #1b1d2c;
+    --line: #2e3145;
+    --muted: #8b8fa3;
+    --accent: #7aa2ff;
+    --accent2: #34436e;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0 auto;
+  max-width: 1000px;
+  padding: 24px;
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+  color: var(--fg);
+  background: var(--bg);
+}
+h1 {
+  margin: 0;
+}
+h2 {
+  margin-top: 32px;
+}
+.sub,
+.muted {
+  color: var(--muted);
+}
+.controls {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+button {
+  font: inherit;
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--fg);
+  cursor: pointer;
+}
+button.primary,
+#run-all {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#stage-wrap {
+  margin-top: 20px;
+}
+#stage {
+  position: relative;
+  display: inline-block;
+  background: #000;
+  line-height: 0;
+}
+#screen {
+  image-rendering: pixelated;
+  display: block;
+}
+#overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  line-height: 1.2;
+}
+#overlay .label {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  white-space: pre;
+}
+#overlay .caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  padding: 6px 10px;
+  white-space: pre;
+}
+#videos {
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+#videos li {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+#videos .head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+#videos .head strong {
+  flex: 1;
+}
+.level {
+  font-size: 12px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: var(--accent2);
+}
+pre.result {
+  margin: 10px 0 0;
+  padding: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 12px;
+  overflow-x: auto;
+  max-height: 260px;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+th:first-child,
+td:first-child {
+  text-align: left;
+}
+.charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  gap: 16px;
+  margin: 20px 0;
+}
+figure {
+  margin: 0;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+}
+figcaption {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+svg text {
+  fill: var(--muted);
+  font-size: 11px;
+}
+svg .bar {
+  fill: var(--accent);
+}
+svg .whisker {
+  stroke: var(--fg);
+}
+svg .grid {
+  stroke: var(--line);
+}
+.spark {
+  display: block;
+  margin-top: 8px;
+}
+.spark path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1;
+}
+.spark .budget {
+  stroke: #d9534f;
+  stroke-dasharray: 3 3;
+}
+
+#fps-meter {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: #000c;
+  color: #fff;
+  font:
+    11px/1.3 ui-monospace,
+    monospace;
+  text-align: right;
+}
+#fps-meter b {
+  font-size: 18px;
+}
+.good {
+  --tone: #3fae6a;
+}
+.warn {
+  --tone: #e0a030;
+}
+.bad {
+  --tone: #e0524d;
+}
+#fps-meter b,
+td.good b,
+td.warn b,
+td.bad b {
+  color: var(--tone);
+}
+.tiles {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.tiles:empty {
+  display: none;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  min-width: 120px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--tone, var(--line));
+  border-radius: 6px;
+  background: var(--bg);
+}
+.tile .num {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--tone, var(--fg));
+}
+.tile .cap {
+  font-size: 12px;
+  color: var(--muted);
+}
+.scroll {
+  overflow-x: auto;
+}
+td.good b {
+  color: #3fae6a;
+}
+td.bad b {
+  color: #e0524d;
+}

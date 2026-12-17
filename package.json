@@ -54,7 +54,9 @@
     "example:build": "npm run build && vite build example",
     "prepublishOnly": "npm test",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "bench": "npm run build && node scripts/bench.ts",
+    "bench:docker": "docker run --rm --ipc=host -v \"$PWD\":/work -v /work/node_modules -v /work/.bench -w /work mcr.microsoft.com/playwright:v1.66.0-noble sh -c 'npm ci --silent && npm run bench -- \"$@\"; code=$?; chown -R $(stat -c %u:%g package.json) dist bench; exit $code' bench"
   },
   "peerDependencies": {
     "react": "^19.0.0",
@@ -78,6 +80,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitejs/plugin-vue": "^6.1.1",
+    "playwright": "1.66.0",
     "prettier": "3.10.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

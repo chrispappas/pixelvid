@@ -7,6 +7,7 @@ Pixel-art videos drawn and scored by code. This file is for working on the packa
 - `npm install`, with Node 22.18 or newer
 - `npm test` builds `dist`, checks types, then runs every test. The tests import the built package, so don't run `node --test` alone after changing `src`.
 - `npm run example` serves the demo site. `npm run example:build` builds it.
+- `npm run bench` benchmarks this checkout against the previous release in headless Chromium and writes `bench/results/<version>.json`. `npm run bench:docker` does the same in the pinned Playwright image that CI uses. The benchmark page is `example/bench`.
 
 ## Where things are
 
@@ -19,6 +20,7 @@ Pixel-art videos drawn and scored by code. This file is for working on the packa
 | `src/react.tsx`, `src/vue.ts`, `src/player.css`      | The markup of each player, and their shared styles                                        |
 | `src/canvas.ts`, `src/vite.ts`, `src/preview.ts`     | The Node canvas that saves PNGs, the thumbnail plugin, and the preview with its checks    |
 | `example`                                            | The demo site: `index.html` and `home` are the article, `react` and `vue` the usage pages |
+| `example/bench`, `scripts/bench.ts`, `bench/results` | The benchmark page and its videos, the runner, and one result file per release            |
 | `test/pixelvid.test.ts`, `test/docs.test.ts`         | Behavior, and the code samples in the guides                                              |
 
 ## Keep these true

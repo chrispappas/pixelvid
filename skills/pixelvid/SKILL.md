@@ -100,7 +100,8 @@ export default animation({
 
 - The screen is 256x144 unless you pass `width` and `height`. `WIDTH` and `HEIGHT` are only those defaults. 0, 0 is the top left.
 - Write a sprite one row per line, so it looks like the picture, and put `// prettier-ignore` on the line above it. Otherwise formatters squash it onto one line. Frames of a sprite get the same treatment, with each frame split into rows.
-- `rect(ctx, color, x, y, w, h)` is placed by its top left corner. `sprite(ctx, rows, colors, x, y)` is placed by its **middle**. With an odd number of columns, the middle one starts at x.
+- `rect(ctx, color, x, y, w, h)` is placed by its top left corner. `sprite(ctx, rows, colors, x, y)` is placed by its **middle**. With an odd number of columns, the middle one starts at x. Its last argument takes `{ scale, flip, anchor }`: `scale: 3` draws each pixel 3x3, `flip: true` mirrors it so one sprite faces both ways, and `anchor: 'topleft'` or `'feet'` (the middle of the bottom edge) places it by another point.
+- `stack(...sprites)` lays sprites over one another by their top left corners, later ones on top, with `.` letting lower ones show through. Build a character from a body and swappable legs this way.
 - A caption covers the **top 34 pixels**, so keep action below y = 34. Leave `caption` out for a title scene.
 - The player's controls cover about the bottom 15 pixels, or nearly 30 on a phone, while someone points at it. Don't put anything vital there.
 - A caption has at most 2 lines, split with `\n`, of about 40 characters. It types out at 32 characters a second, so leave time to read it: about 3 seconds for a few words, 5 for one full line and 7 for two.
@@ -115,6 +116,7 @@ export default animation({
 - Shapes: `circle(cx, cy, r)`, `ellipse(cx, cy, rx, ry)`, `ring(cx, cy, rx, ry, thickness?)`, `frame(x, y, w, h, thickness?)`, `triangle(a, b, c)`, `polygon(points)` and `line(x0, y0, x1, y1)`. Points are `{ x, y }`.
 - A circle of radius `r` is `2 * r + 1` pixels across. Polygon corners sit between pixels, like `rect`'s, so a polygon from 0 to 10 covers the same pixels as a `rect` 10 wide.
 - Shaded, with colors from darkest to lightest: `sphere(ctx, colors, cx, cy, r)`, `ovoid(ctx, colors, cx, cy, rx, ry)`, and `prism(ctx, { front, top, side }, x, y, w, h, depth)` for a box. Light comes from the top left. Pass `{ x, y }` as the last argument to move it.
+- `bands(ctx, colors, x, y, w, h)` paints stripes from top to bottom, for a stepped sky. `fill(ctx, dither(a, b), shape)` is a checkerboard of two colors, for a color between them.
 - A new shape is `{ top, bottom, row(y) }`, where `row` returns the `[from, to]` runs it fills on that row, both ends filled.
 
 ## Motion
@@ -161,6 +163,8 @@ export const zap: Sound = (s, when) => {
 ## Playing it
 
 Use `PixelPlayer` from `pixelvid/react` or `pixelvid/vue`, and import `pixelvid/player.css` once. Props: `animation`, `title`, `audio`, `defaultMuted`, `onMutedChange` (React) or `@muted-change` (Vue), and `onEnded` (React) or `@ended` (Vue), called once each time it plays to the end. `maxFps` (`:max-fps` in Vue) is optional and limits the pictures drawn a second. In Preact, use `pixelvid/react` with `react` and `react-dom` aliased to `preact/compat`, which `@preact/preset-vite` does. See `example/preact/Video.tsx`.
+
+For games: `controls={false}` hides the control bar and click-to-pause, `loop` repeats with no wipe and calls `onEnded` each pass, `skippable` adds a Skip button that jumps to the end, and `unmuteOnGesture` starts muted and turns the sound on at the first click or key press on the page. To `await` a cutscene, render the player inside a `new Promise` and pass its `resolve` as `onEnded`.
 
 - Call `startAudio()` first thing in the click handler, before any `await`. Otherwise browsers block the sound.
 - Load the player and the video with `import()` inside that handler, so they aren't downloaded until someone presses play.

@@ -202,3 +202,17 @@ export function prism(
     polygon([at(right, top), at(right + d, top - up), at(right + d, bottom - up), at(right, bottom)]),
   );
 }
+
+/** A sky or a glow in steps: `colors` from top to bottom, in bands of the same height. Placed like `rect`. */
+export function bands(ctx: Ctx, colors: string[], x: number, y: number, w: number, h: number) {
+  colors.forEach((color, i) => {
+    const top = Math.round(y + (h * i) / colors.length);
+    rect(ctx, color, x, top, w, Math.round(y + (h * (i + 1)) / colors.length) - top);
+  });
+}
+
+/** A checkerboard of two colors, to pass to `fill`: what pixel art uses for a color between them. */
+export const dither =
+  (a: string, b: string): Shade =>
+  (x, y) =>
+    (x + y) % 2 ? b : a;

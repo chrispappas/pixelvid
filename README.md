@@ -91,6 +91,57 @@ export default animation({
 | `captionColor`    | `#ffffff` |                                                                                                                                      |
 | `captionHeight`   | 34        | The height of the bar behind captions. Each line of a caption is 13 pixels.                                                          |
 
+A wider title screen, with no caption, a stepped sky and a cat built from parts, drawn 3 times bigger:
+
+```ts
+// title.ts
+import { animation, sprite, stack } from 'pixelvid';
+import { bands } from 'pixelvid/shapes';
+
+const [W, H] = [320, 150];
+// prettier-ignore
+const body = [
+  'C...C',
+  'CCCCC',
+  'CECEC',
+  'CCCCC',
+];
+// prettier-ignore
+const legs = [
+  [
+    '.....',
+    '.....',
+    '.....',
+    '.....',
+    'C.C.C',
+  ],
+  [
+    '.....',
+    '.....',
+    '.....',
+    '.....',
+    '.C.C.',
+  ],
+];
+const colors = { C: '#f0a040', E: '#14162a' };
+
+export default animation({
+  width: W,
+  height: H,
+  scenes: [
+    {
+      seconds: 4,
+      draw(ctx, t) {
+        bands(ctx, ['#1b1745', '#3a2a70', '#7a3a80', '#d0606a'], 0, 0, W, H);
+        const cat = stack(body, legs[Math.floor(t * 4) % 2]);
+        sprite(ctx, cat, colors, 40 + t * 60, 130, { scale: 3, anchor: 'feet' });
+        sprite(ctx, cat, colors, 280 - t * 60, 130, { scale: 3, anchor: 'feet', flip: true });
+      },
+    },
+  ],
+});
+```
+
 ### Rules that keep it working
 
 - **The same `t` must always draw the same frame.** Work out every position from `t`. Don't remember anything between frames, and use `noise(n)` instead of `Math.random()`.
@@ -158,6 +209,38 @@ async function play() {
 
 The player starts right away. To remember whether someone muted it, use `defaultMuted` and `onMutedChange` in React, or `default-muted` and `@muted-change` in Vue. To do something when it plays to the end, such as starting the next video, use `onEnded` in React or `@ended` in Vue. To save power on fast screens, `maxFps={60}` in React or `:max-fps="60"` in Vue limits how many pictures are drawn a second. To switch to another animation, give the player a new `key`.
 
+### In a game
+
+A few more props suit a title screen or a cutscene. In Vue, write them in kebab case, such as `unmute-on-gesture`.
+
+| Prop              | Does                                                                                                                                                             |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `controls`        | `false` hides the control bar, and a click on the picture no longer pauses it, so the player can sit behind a menu.                                              |
+| `loop`            | Starts again from the beginning at the end, with no wipe. `onEnded` is called on each pass.                                                                      |
+| `skippable`       | Shows a button in the top right corner that jumps to the end. `onEnded` is called then too.                                                                      |
+| `unmuteOnGesture` | Starts muted, then turns the sound on at the first click or key press anywhere on the page. Browsers keep a page quiet until then, so `startAudio` can wait too. |
+
+To wait for a cutscene in story code, wrap the player in a promise that `onEnded` resolves:
+
+```tsx
+// cutscene.tsx
+import { createRoot } from 'react-dom/client';
+import type { Animation } from 'pixelvid';
+import { PixelPlayer } from 'pixelvid/react';
+
+/** Plays a cutscene over `element`, and resolves when it ends or is skipped. */
+export function play(animation: Animation, element: HTMLElement, audio: AudioContext) {
+  const root = createRoot(element);
+  return new Promise<void>((resolve) =>
+    root.render(
+      <PixelPlayer animation={animation} title="Cutscene" audio={audio} controls={false} skippable onEnded={resolve} />,
+    ),
+  ).finally(() => root.unmount());
+}
+```
+
+Story code then does `await play(intro, screen, audio)`. In tests, pass the story a `play` that resolves at once instead, so nothing is drawn.
+
 ### Font
 
 No font is included. Text is drawn at multiples of 9 pixels, which suits pixel fonts made on a 9-pixel grid, such as [Monocraft](https://github.com/IdreesInc/Monocraft). Load a font with `@font-face`, then:
@@ -182,6 +265,7 @@ No font is included. Text is drawn at multiples of 9 pixels, which suits pixel f
 - React: [`example/react/Video.tsx`](example/react/Video.tsx)
 - Vue: [`example/vue/Video.vue`](example/vue/Video.vue)
 - Preact: [`example/preact/Video.tsx`](example/preact/Video.tsx)
+- In a game, with a looping title screen and a cutscene the code waits for: [`example/game/Game.tsx`](example/game/Game.tsx)
 
 They're [live here](https://chrispappas.github.io/pixelvid/). To run them yourself, clone this repository and run `npm install`, then `npm run example`.
 
@@ -215,6 +299,8 @@ export function draw(ctx: Ctx) {
   prism(ctx, { front: '#4a8fd0', top: '#9fd0ff', side: '#2a5a90' }, 70, 52, 24, 18, 16);
 }
 ```
+
+`bands(ctx, colors, x, y, w, h)` paints a box in stripes from top to bottom, for a sky that steps from one color to the next. `fill(ctx, dither(a, b), shape)` paints a checkerboard of two colors, which pixel art uses for a color in between.
 
 Each shape is a `Shape`: the rows from `top` to `bottom`, and on each row the runs of pixels it fills. `fill` paints one in a color, or in the colors a `Shade` picks for each pixel, and draws neighbors of the same color as one rectangle. `shadeRound` is the shading `sphere` and `ovoid` use, lit from the top left unless you give another direction. To draw something new, write your own `Shape` or `Shade` and pass it to `fill`.
 

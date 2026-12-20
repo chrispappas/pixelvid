@@ -56,20 +56,29 @@ export const PixelPlayer = defineComponent({
     defaultMuted: Boolean,
     /** The most pictures to draw a second, to save power. As many as the screen shows if left out. */
     maxFps: Number,
+    /** Shows the control bar, and lets a click on the picture pause it. */
+    controls: { type: Boolean, default: true },
+    /** Starts again from the beginning at the end, emitting `ended` each time. */
+    loop: Boolean,
+    /** Shows a button that jumps to the end, for cutscenes. */
+    skippable: Boolean,
+    /** Starts muted, and turns the sound on at the first click or key press anywhere on the page. */
+    unmuteOnGesture: Boolean,
   },
   emits: {
     /** When someone presses the mute button, for remembering their choice. */
     mutedChange: (muted: boolean) => typeof muted === 'boolean',
-    /** When the animation plays to the end, for example to start the next one. */
+    /** When the animation plays to the end or is skipped, for example to start the next one. */
     ended: () => true,
   },
   setup(props, { emit }) {
     // An AudioContext doesn't work through the proxy that ref() puts around it, and drawing is slower through one.
     const animation = toRaw(props.animation);
-    const playback = new Playback(animation, toRaw(props.audio), props.defaultMuted);
+    const playback = new Playback(animation, toRaw(props.audio), props.defaultMuted || props.unmuteOnGesture);
     playback.onEnded = () => emit('ended');
     watchEffect(() => {
       playback.maxFps = props.maxFps;
+      playback.loop = props.loop;
     });
     // Apart, so that each part of the player is drawn again only when something in it changes, not on every frame.
     const playing = ref(playback.state.playing);
@@ -91,8 +100,9 @@ export const PixelPlayer = defineComponent({
           position.value = playback.position;
         }),
       );
+      if (props.unmuteOnGesture) stops.push(playback.unmuteOnGesture());
       // Takes over the focus from the play button it replaces.
-      playButton.value!.focus();
+      playButton.value?.focus();
     });
     onBeforeUnmount(() => stops.forEach((stop) => stop()));
 
@@ -126,36 +136,41 @@ export const PixelPlayer = defineComponent({
             ref: canvas,
             width,
             height,
-            onClick: toggle,
+            onClick: props.controls ? toggle : undefined,
             role: 'img',
             'aria-label': describe(props.title, animation),
           }),
           h(Text),
-          h('div', { class: 'pixelvid-controls' }, [
-            h('button', { ref: playButton, onClick: toggle, 'aria-label': playing.value ? 'Pause' : 'Play' }, [
-              icon(playing.value ? 'pause' : 'play'),
+          props.skippable &&
+            h('button', { class: 'pixelvid-skip', onClick: () => playback.skip(), 'aria-label': 'Skip' }, [
+              icon('skip'),
             ]),
-            h(Position),
-            hasSound(animation) &&
-              h(
-                'button',
-                {
-                  onClick: () => emit('mutedChange', playback.toggleSound()),
-                  'aria-label': 'Mute',
-                  'aria-pressed': muted.value,
-                },
-                [icon(muted.value ? 'muted' : 'sound')],
-              ),
-            document.fullscreenEnabled &&
-              h(
-                'button',
-                {
-                  onClick: () => toggleFullscreen(player.value!),
-                  'aria-label': 'Full screen',
-                },
-                [icon('fullscreen')],
-              ),
-          ]),
+          props.controls &&
+            h('div', { class: 'pixelvid-controls' }, [
+              h('button', { ref: playButton, onClick: toggle, 'aria-label': playing.value ? 'Pause' : 'Play' }, [
+                icon(playing.value ? 'pause' : 'play'),
+              ]),
+              h(Position),
+              hasSound(animation) &&
+                h(
+                  'button',
+                  {
+                    onClick: () => emit('mutedChange', playback.toggleSound()),
+                    'aria-label': 'Mute',
+                    'aria-pressed': muted.value,
+                  },
+                  [icon(muted.value ? 'muted' : 'sound')],
+                ),
+              document.fullscreenEnabled &&
+                h(
+                  'button',
+                  {
+                    onClick: () => toggleFullscreen(player.value!),
+                    'aria-label': 'Full screen',
+                  },
+                  [icon('fullscreen')],
+                ),
+            ]),
         ],
       );
   },

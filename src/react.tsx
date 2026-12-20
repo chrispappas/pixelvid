@@ -71,8 +71,16 @@ export type PixelPlayerProps = {
   maxFps?: number;
   /** Called when someone presses the mute button, for remembering their choice. */
   onMutedChange?: (muted: boolean) => void;
-  /** Called when the animation plays to the end, for example to start the next one. */
+  /** Called when the animation plays to the end or is skipped, for example to start the next one. */
   onEnded?: () => void;
+  /** Shows the control bar, and lets a click on the picture pause it. True if left out. */
+  controls?: boolean;
+  /** Starts again from the beginning at the end, calling `onEnded` each time. */
+  loop?: boolean;
+  /** Shows a button that jumps to the end, for cutscenes. */
+  skippable?: boolean;
+  /** Starts muted, and turns the sound on at the first click or key press anywhere on the page. */
+  unmuteOnGesture?: boolean;
 };
 
 /**
@@ -88,17 +96,23 @@ export function PixelPlayer({
   maxFps,
   onMutedChange,
   onEnded,
+  controls = true,
+  loop = false,
+  skippable = false,
+  unmuteOnGesture = false,
 }: PixelPlayerProps) {
   const { duration, width, height, ink } = animation;
   const player = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [playback] = useState(() => new Playback(animation, audio, defaultMuted));
+  const [playback] = useState(() => new Playback(animation, audio, defaultMuted || unmuteOnGesture));
   playback.onEnded = () => onEnded?.();
   playback.maxFps = maxFps;
+  playback.loop = loop;
   const playing = usePlayback(playback, () => playback.state.playing);
   const muted = usePlayback(playback, () => playback.state.muted);
 
   useEffect(() => playback.show(canvas.current!), [playback]);
+  useEffect(() => (unmuteOnGesture ? playback.unmuteOnGesture() : undefined), [playback, unmuteOnGesture]);
 
   const toggle = () => playback.toggle();
   function toggleSound() {
@@ -117,28 +131,35 @@ export function PixelPlayer({
         ref={canvas}
         width={width}
         height={height}
-        onClick={toggle}
+        onClick={controls ? toggle : undefined}
         role="img"
         aria-label={describe(title, animation)}
       />
       <PixelText animation={animation} playback={playback} />
-      <div className="pixelvid-controls">
-        {/* Takes over the focus from the play button it replaces. */}
-        <button autoFocus onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>
-          <Icon name={playing ? 'pause' : 'play'} />
+      {skippable && (
+        <button className="pixelvid-skip" onClick={() => playback.skip()} aria-label="Skip">
+          <Icon name="skip" />
         </button>
-        <Position duration={duration} playback={playback} />
-        {hasSound(animation) && (
-          <button onClick={() => toggleSound()} aria-label="Mute" aria-pressed={muted}>
-            <Icon name={muted ? 'muted' : 'sound'} />
+      )}
+      {controls && (
+        <div className="pixelvid-controls">
+          {/* Takes over the focus from the play button it replaces. */}
+          <button autoFocus onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>
+            <Icon name={playing ? 'pause' : 'play'} />
           </button>
-        )}
-        {document.fullscreenEnabled && (
-          <button onClick={() => toggleFullscreen(player.current!)} aria-label="Full screen">
-            <Icon name="fullscreen" />
-          </button>
-        )}
-      </div>
+          <Position duration={duration} playback={playback} />
+          {hasSound(animation) && (
+            <button onClick={() => toggleSound()} aria-label="Mute" aria-pressed={muted}>
+              <Icon name={muted ? 'muted' : 'sound'} />
+            </button>
+          )}
+          {document.fullscreenEnabled && (
+            <button onClick={() => toggleFullscreen(player.current!)} aria-label="Full screen">
+              <Icon name="fullscreen" />
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

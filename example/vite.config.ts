@@ -34,9 +34,14 @@ export default defineConfig({
   plugins: [thumbnails(), preactCompat(), react({ exclude: /\/example\/preact\// }), vue()],
   build: {
     rolldownOptions: {
-      input: ['index.html', 'react/index.html', 'vue/index.html', 'preact/index.html', 'bench/index.html'].map(
-        (page) => `${import.meta.dirname}/${page}`,
-      ),
+      input: [
+        'index.html',
+        'react/index.html',
+        'vue/index.html',
+        'preact/index.html',
+        'game/index.html',
+        'bench/index.html',
+      ].map((page) => `${import.meta.dirname}/${page}`),
     },
   },
 });

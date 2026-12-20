@@ -9,6 +9,7 @@ export {
   rect,
   sceneAt,
   sprite,
+  stack,
   WIDTH,
   WIPE_SECONDS,
   type Animation,
@@ -18,6 +19,7 @@ export {
   type Label,
   type Music,
   type Scene,
+  type SpriteOptions,
 } from './animation.ts';
 export { startAudio } from './audio.ts';
 export { Painter } from './painter.ts';

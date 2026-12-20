@@ -16,6 +16,7 @@ import {
   sceneAt,
   soundEvents,
   sprite,
+  stack,
   WIPE_SECONDS,
   type Animation,
   type Ctx,
@@ -25,7 +26,19 @@ import {
 import { PixelCanvas } from 'pixelvid/canvas';
 import { preview } from 'pixelvid/preview';
 import * as sounds from 'pixelvid/sounds';
-import { circle, fill, frame as outline, line, polygon, prism, ring, sphere, type Shape } from 'pixelvid/shapes';
+import {
+  bands,
+  circle,
+  dither,
+  fill,
+  frame as outline,
+  line,
+  polygon,
+  prism,
+  ring,
+  sphere,
+  type Shape,
+} from 'pixelvid/shapes';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { PixelPlayer as ReactPlayer } from 'pixelvid/react';
@@ -169,6 +182,43 @@ test('sprite draws neighbors of the same color as one rectangle', () => {
     ['#0000ff', 2, 0, 1, 1],
     ['#00ff00', 1, 1, 1, 1],
     ['#00ff00', 3, 1, 1, 1],
+  ]);
+});
+
+test('sprite scales, flips and anchors, and stack lays sprites over one another', () => {
+  const rects: unknown[] = [];
+  const ctx = { fillStyle: '', fillRect: (...box: number[]) => rects.push([ctx.fillStyle, ...box]) };
+  const drawn = (...args: Parameters<typeof sprite> extends [unknown, ...infer Rest] ? Rest : never) => {
+    rects.length = 0;
+    sprite(ctx as unknown as Ctx, ...args);
+    return [...rects];
+  };
+  const colors = { A: '#00ff00', B: '#0000ff' };
+  assert.deepEqual(drawn(['AAB'], colors, 10, 10, { scale: 2 }), [
+    ['#00ff00', 7, 9, 4, 2],
+    ['#0000ff', 11, 9, 2, 2],
+  ]);
+  assert.deepEqual(drawn(['AAB'], colors, 10, 10, { flip: true, anchor: 'topleft' }), [
+    ['#00ff00', 11, 10, 2, 1],
+    ['#0000ff', 10, 10, 1, 1],
+  ]);
+  assert.deepEqual(drawn(['A', 'B'], colors, 10, 10, { anchor: 'feet', scale: 3 }), [
+    ['#00ff00', 9, 4, 3, 3],
+    ['#0000ff', 9, 7, 3, 3],
+  ]);
+  assert.deepEqual(stack(['AA.', 'A..'], ['.B', 'BB', '.B']), ['AB.', 'BB.', '.B.']);
+});
+
+test('bands split a box into steps, and dither alternates two colors', () => {
+  const canvas = new PixelCanvas(2, 5);
+  bands(canvas, ['#ff0000', '#00ff00'], 0, 0, 1, 5);
+  fill(canvas, dither('#0000ff', '#ffffff'), outline(1, 0, 1, 2));
+  assert.deepEqual(pixels(canvas), [
+    ['#ff0000', '#ffffff'],
+    ['#ff0000', '#0000ff'],
+    ['#ff0000', '#000000'],
+    ['#00ff00', '#000000'],
+    ['#00ff00', '#000000'],
   ]);
 });
 
@@ -325,6 +375,12 @@ test('both players show text as real text, and the same markup', async () => {
         return `<${[tag, ...attributes.filter((attribute) => attribute !== 'autofocus=').sort()].join(' ')}>`;
       });
   assert.equal(tidy(vue), tidy(react));
+
+  const bare = { ...props, controls: false, skippable: true, loop: true };
+  const reactBare = renderToStaticMarkup(createElement(ReactPlayer, bare));
+  assert.doesNotMatch(reactBare, /pixelvid-controls/);
+  assert.match(reactBare, /class="pixelvid-skip"/);
+  assert.equal(tidy(await renderToString(createSSRApp(VuePlayer, bare))), tidy(reactBare));
 });
 
 test('text is typed out in place, and labels wait for the wipe', () => {
@@ -398,6 +454,33 @@ test('playback runs only while something is subscribed, and can pause, seek and 
 
   unsubscribe();
   assert.equal(frame, undefined);
+});
+
+test('playback loops without stopping, and skips to the end', () => {
+  let frame: ((now: number) => void) | undefined;
+  Object.assign(globalThis, {
+    requestAnimationFrame: (callback: typeof frame) => {
+      frame = callback;
+      return 1;
+    },
+    cancelAnimationFrame: () => {
+      frame = undefined;
+    },
+  });
+  const audio = { currentTime: 0, state: 'suspended', resume() {} } as unknown as AudioContext;
+  const playback = new Playback(animation({ scenes: [scene(0.15)] }), audio, true);
+  playback.loop = true;
+  let ends = 0;
+  playback.onEnded = () => ends++;
+  const stop = playback.subscribe(() => {});
+  let now = performance.now();
+  for (let i = 0; i < 10; i++) frame?.((now += 50));
+  assert.equal(ends, 3);
+  assert.ok(playback.state.playing && playback.state.time < 0.15);
+  playback.loop = false;
+  playback.skip();
+  assert.deepEqual([ends, playback.state.time, playback.state.playing], [4, 0.15, false]);
+  stop();
 });
 
 test('playback draws at most maxFps pictures a second, and keeps its time', () => {

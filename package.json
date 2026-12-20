@@ -83,6 +83,8 @@
     "@vitejs/plugin-react": "^6.3.1",
     "@vitejs/plugin-vue": "^6.1.1",
     "playwright": "1.66.0",
+    "preact": "^11.3.0",
+    "preact-render-to-string": "^6.8.4",
     "prettier": "3.10.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

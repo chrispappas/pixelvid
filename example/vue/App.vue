@@ -14,8 +14,12 @@ const loadLanding = () => import('../landing.ts');
 
 <template>
   <main>
+    <a class="back" href="../index.html">← Back to pixelvid</a>
     <h1>pixelvid with Vue</h1>
-    <p>Four videos drawn and scored by code. Also see the <a href="../react/index.html">React version</a>.</p>
+    <p>
+      Four videos drawn and scored by code. Also see the <a href="../react/index.html">React</a> and
+      <a href="../preact/index.html">Preact</a> versions.
+    </p>
     <h2>A trip to the moon</h2>
     <Video title="A trip to the moon" :thumbnail="rocket" :load="loadRocket" />
     <h2>Lunch at the pond</h2>

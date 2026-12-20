@@ -265,3 +265,10 @@ td.good b {
 td.bad b {
   color: #e0524d;
 }
+/* The link back to the front page, above the heading. */
+.back {
+  display: inline-block;
+  margin-bottom: 12px;
+  font-weight: bold;
+  color: inherit;
+}

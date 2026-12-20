@@ -8,9 +8,13 @@ import source from './Video.tsx?raw';
 export function App() {
   return (
     <main>
+      <a className="back" href="../index.html">
+        ← Back to pixelvid
+      </a>
       <h1>pixelvid with React</h1>
       <p>
-        Four videos drawn and scored by code. Also see the <a href="../vue/index.html">Vue version</a>.
+        Four videos drawn and scored by code. Also see the <a href="../vue/index.html">Vue</a> and{' '}
+        <a href="../preact/index.html">Preact</a> versions.
       </p>
       <h2>A trip to the moon</h2>
       <Video title="A trip to the moon" thumbnail={rocket} load={() => import('../rocket.ts')} />

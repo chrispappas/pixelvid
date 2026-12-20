@@ -1,22 +1,22 @@
 # pixelvid
 
 ```text
-░▒▓█▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀█▓▒░
+░▒▓▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▓▒░
 
-██████████  ██████  ██      ██  ██████████  ██          ██      ██  ██████  ████████
-██░░░░░░██░░  ██░░░░  ██  ██  ░░██░░░░░░░░░░██░░        ██░░    ██░░  ██░░░░██░░░░░░██
-██████████░░  ██░░      ██  ░░  ████████    ██░░        ██░░    ██░░  ██░░  ██░░    ██░░
-██░░░░░░░░░░  ██░░    ██  ██    ██░░░░░░░░  ██░░          ██  ██  ░░  ██░░  ██░░    ██░░
-██░░        ██████  ██  ░░  ██  ██████████  ██████████      ██  ░░  ██████  ████████  ░░
-  ░░          ░░░░░░  ░░      ░░  ░░░░░░░░░░  ░░░░░░░░░░      ░░      ░░░░░░  ░░░░░░░░
+  █████ ███ █   █ █████ █    █   █ ███ ████
+  █░░░█░ █░░ █ █ ░█░░░░░█░   █░  █░ █░░█░░░█
+  █████░ █░   █ ░ ████  █░   █░  █░ █░ █░  █░
+  █░░░░░ █░  █ █  █░░░░ █░    █ █ ░ █░ █░  █░
+  █░    ███ █ ░ █ █████ █████  █ ░ ███ ████ ░
+   ░     ░░░ ░   ░ ░░░░░ ░░░░░  ░   ░░░ ░░░░
 
-                              · drawn and scored by code ·
-░▒▓█▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄█▓▒░
+          · drawn and scored by code ·
+░▒▓▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▓▒░
 ```
 
 Tiny pixel-art videos, drawn and scored by code. There are no media files: the browser draws every frame on a small canvas and makes every sound with Web Audio.
 
-**[See the demo and how it works](https://chrispappas.github.io/pixelvid/)**.
+**[See the demo and how it works](https://chrispappas.github.io/pixelvid/)**, or [get it on npm](https://www.npmjs.com/package/pixelvid).
 
 - **Small.** An animation with its own music and sound effects is usually a few kilobytes.
 - **Seekable.** A frame is a function of time, so you can jump anywhere.
@@ -27,7 +27,7 @@ Tiny pixel-art videos, drawn and scored by code. There are no media files: the b
 
     npm install pixelvid
 
-The players need React 19 or Vue 3.5, and the thumbnail plugin needs Vite 8. Install only what you use: none of them is needed for the rest.
+The players need React 19 or Vue 3.5, and the thumbnail plugin needs Vite 8. Install only what you use: none of them is needed for the rest. Preact apps use the React player, as [below](#preact).
 
 | Import                                                        | What's in it                                                               |
 | ------------------------------------------------------------- | -------------------------------------------------------------------------- |
@@ -116,6 +116,20 @@ async function play() {
 }
 ```
 
+### Preact
+
+Preact uses the React player through `preact/compat`. Alias `react` and `react-dom` to it, as Preact's Vite preset already does:
+
+```ts
+// vite.config.ts
+import preact from '@preact/preset-vite';
+import { defineConfig } from 'vite';
+
+export default defineConfig({ plugins: [preact()] });
+```
+
+Then play it as in React, with `import('pixelvid/react')`. Preact is far smaller than React, so the page loads about 60 KB less.
+
 ### Vue
 
 ```vue
@@ -167,6 +181,7 @@ No font is included. Text is drawn at multiples of 9 pixels, which suits pixel f
 
 - React: [`example/react/Video.tsx`](example/react/Video.tsx)
 - Vue: [`example/vue/Video.vue`](example/vue/Video.vue)
+- Preact: [`example/preact/Video.tsx`](example/preact/Video.tsx)
 
 They're [live here](https://chrispappas.github.io/pixelvid/). To run them yourself, clone this repository and run `npm install`, then `npm run example`.
 

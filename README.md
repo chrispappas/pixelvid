@@ -27,7 +27,7 @@ Tiny pixel-art videos, drawn and scored by code. There are no media files: the b
 
     npm install pixelvid
 
-The players need React 19 or Vue 3.5, and the thumbnail plugin needs Vite 8. Install only what you use: none of them is needed for the rest.
+The players need React 19 or Vue 3.5, and the thumbnail plugin needs Vite 8. Install only what you use: none of them is needed for the rest. In Preact, use the React player with `react` and `react-dom` aliased to `preact/compat`, as Preact's own setup does.
 
 | Import                                                        | What's in it                                                               |
 | ------------------------------------------------------------- | -------------------------------------------------------------------------- |

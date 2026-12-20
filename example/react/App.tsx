@@ -8,6 +8,9 @@ import source from './Video.tsx?raw';
 export function App() {
   return (
     <main>
+      <a className="back" href="../index.html">
+        ← Back to pixelvid
+      </a>
       <h1>pixelvid with React</h1>
       <p>
         Four videos drawn and scored by code. Also see the <a href="../vue/index.html">Vue</a> and{' '}

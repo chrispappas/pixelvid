@@ -14,6 +14,7 @@ const loadLanding = () => import('../landing.ts');
 
 <template>
   <main>
+    <a class="back" href="../index.html">← Back to pixelvid</a>
     <h1>pixelvid with Vue</h1>
     <p>
       Four videos drawn and scored by code. Also see the <a href="../react/index.html">React</a> and

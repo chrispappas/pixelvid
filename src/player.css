@@ -21,6 +21,8 @@
   height: 100%;
   object-fit: contain;
   image-rendering: pixelated;
+}
+.pixelvid-player:has(.pixelvid-controls) canvas {
   cursor: pointer;
 }
 .pixelvid-text {
@@ -75,6 +77,13 @@
   margin: 0;
   accent-color: var(--pixelvid-accent, #3d8bfd);
   cursor: pointer;
+}
+/* For cutscenes: always there, in the top right corner. */
+.pixelvid-player .pixelvid-skip {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: rgb(0 0 0 / 0.7);
 }
 /* Out of the way while it plays, until you point at it or tab to it. */
 .pixelvid-player[data-playing='true']:not(:hover, :has(:focus-visible)) .pixelvid-controls {

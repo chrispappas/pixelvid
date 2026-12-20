@@ -11,6 +11,7 @@ export const icons = {
   muted:
     'M5 1h1v10H5v-1H4V9H3V8H1V4h2V3h1V2h1zM7 4h1v1h1v1h1V5h1V4h1v1h-1v1h-1v1h1v1h1v1h-1V8h-1V7H9v1H8v1H7V8h1V7h1V6H8V5H7z',
   fullscreen: 'M1 1h4v2H3v2H1zM7 1h4v4H9V3H7zM1 7h2v2h2v2H1zM9 7h2v4H7V9h2z',
+  skip: 'M1 1h2v1h2v1h1v1h2v1h1v2H8v1H6v1H5v1H3v1H1zM10 1h2v10h-2z',
 };
 export type IconName = keyof typeof icons;
 
@@ -36,6 +37,8 @@ export class Playback {
   maxFps?: number;
   /** Called once each time the animation plays to the end, not when paused there. */
   onEnded?: () => void;
+  /** Starts again from the beginning at the end, calling `onEnded` each time. */
+  loop = false;
 
   constructor(animation: Animation, audio: AudioContext, muted: boolean) {
     this.animation = animation;
@@ -98,6 +101,28 @@ export class Playback {
     this.update({ time });
   }
 
+  /** Jumps to the end, which counts as playing to the end. */
+  skip() {
+    this.wantsToPlay = true;
+    this.update({ time: this.animation.duration });
+  }
+
+  /**
+   * Browsers keep a page quiet until someone clicks or presses a key on it. This turns the sound on at the first one.
+   * Returns a function that stops waiting.
+   */
+  unmuteOnGesture() {
+    const events = ['pointerdown', 'keydown'] as const;
+    const stop = () => events.forEach((event) => removeEventListener(event, unmute, true));
+    const unmute = () => {
+      stop();
+      this.audio.resume();
+      this.update({ muted: false });
+    };
+    events.forEach((event) => addEventListener(event, unmute, true));
+    return stop;
+  }
+
   toggleSound() {
     this.update({ muted: !this.state.muted });
     return this.state.muted;
@@ -137,7 +162,13 @@ export class Playback {
     // Counted from when this one was due, so the average is right even if the screen's rate isn't a multiple.
     this.due = Math.max(this.due + wait, now);
     this.last = now;
-    this.update({ time: Math.min(this.animation.duration, this.state.time + passed) });
+    const { duration } = this.animation;
+    let time = this.state.time + passed;
+    if (this.loop && time >= duration) {
+      this.onEnded?.();
+      time %= duration;
+    }
+    this.update({ time: Math.min(duration, time) });
   };
 
   private pauseClock() {

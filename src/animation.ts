@@ -79,17 +79,52 @@ export function rect(ctx: Ctx, color: string, x: number, y: number, w: number, h
   ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
 }
 
-/** Draws pixel art written as text, centred on x, y. "." is empty. */
-export function sprite(ctx: Ctx, art: string[], colors: Record<string, string>, x: number, y: number) {
-  const left = Math.round(x - art[0].length / 2);
-  const top = Math.round(y - art.length / 2);
+export type SpriteOptions = {
+  /** Each pixel of the art becomes this many pixels across and down. A whole number; 1 if left out. */
+  scale?: number;
+  /** Mirrors the art left to right, so one sprite can face either way. */
+  flip?: boolean;
+  /** Which point of the sprite goes at x, y: its middle (the default), its top left corner, or the middle of its bottom edge. */
+  anchor?: 'center' | 'topleft' | 'feet';
+};
+
+/** Draws pixel art written as text, centred on x, y unless `anchor` says otherwise. "." is empty. */
+export function sprite(
+  ctx: Ctx,
+  art: string[],
+  colors: Record<string, string>,
+  x: number,
+  y: number,
+  { scale = 1, flip = false, anchor = 'center' }: SpriteOptions = {},
+) {
+  const columns = art[0].length;
+  const width = columns * scale;
+  const height = art.length * scale;
+  const left = Math.round(anchor === 'topleft' ? x : x - width / 2);
+  const top = Math.round(anchor === 'topleft' ? y : anchor === 'feet' ? y - height : y - height / 2);
   art.forEach((row, dy) => {
     // Neighbors of the same color are drawn as one rectangle.
     for (let from = 0, to = 0; from < row.length; from = to) {
       while (to < row.length && row[to] === row[from]) to++;
-      if (row[from] !== '.') rect(ctx, colors[row[from]], left + from, top + dy, to - from, 1);
+      if (row[from] === '.') continue;
+      const start = flip ? columns - to : from;
+      rect(ctx, colors[row[from]], left + start * scale, top + dy * scale, (to - from) * scale, scale);
     }
   });
+}
+
+/** Lays sprites over one another by their top left corners, later ones on top. "." lets the ones below show. */
+export function stack(...layers: string[][]) {
+  const rows = Math.max(...layers.map((art) => art.length));
+  const columns = Math.max(...layers.map((art) => Math.max(...art.map((row) => row.length))));
+  return Array.from({ length: rows }, (_, y) =>
+    Array.from({ length: columns }, (_, x) =>
+      layers.reduce((below, art) => {
+        const pixel = art[y]?.[x] ?? '.';
+        return pixel === '.' ? below : pixel;
+      }, '.'),
+    ).join(''),
+  );
 }
 
 /** The scene playing at `time`, and how many seconds into it we are. */

@@ -19,3 +19,34 @@ jobs:
       - run: npm run format:check
       - run: npm test
       - run: npm run example:build
+
+  # GitHub starts no workflows for a merge made by a workflow's own token, except ones started by hand. Benchmark
+  # results and Dependabot's updates merge themselves that way, so this waits for the merge and starts the deploy.
+  deploy-after-merge:
+    needs: test
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      contains(fromJSON('["github-actions[bot]", "dependabot[bot]"]'), github.event.pull_request.user.login)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      pull-requests: read
+      contents: read
+    steps:
+      - env:
+          PR: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          for _ in $(seq 30); do
+            status=$(gh pr view "$PR" --json state,autoMergeRequest \
+              --jq 'if .state == "OPEN" and .autoMergeRequest == null then "MANUAL" else .state end')
+            case "$status" in
+              MERGED) gh workflow run demo.yml --ref main; exit ;;
+              OPEN) sleep 10 ;;
+              *) echo "Not merging by itself ($status), so there is nothing to deploy"; exit ;;
+            esac
+          done
+          echo "::error::Still not merged. Once it is, run: gh workflow run demo.yml --ref main"
+          exit 1

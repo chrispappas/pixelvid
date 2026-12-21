@@ -6,7 +6,7 @@ import landing from '../landing.ts?thumbnail';
 import Carousel from './Carousel.vue';
 import { drawLogo } from './logo.ts';
 import stars from '../bench/videos/parallax-stars.ts?thumbnail';
-import { frameBuilder, frogs, soundBoard, tunePlayer } from './demos.ts';
+import { frameBuilder, frogs, soundBoard, transitions, tunePlayer } from './demos.ts';
 
 pickTheme();
 
@@ -41,6 +41,7 @@ createApp(Carousel, {
 }).mount('#video');
 
 const figure = (id: string) => document.getElementById(id)!;
+transitions(figure('transitions'));
 frameBuilder(figure('frame'));
 frogs(figure('frogs'));
 soundBoard(figure('sounds'));

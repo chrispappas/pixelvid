@@ -48,6 +48,7 @@ export default animation({
     {
       seconds: 5,
       caption: 'Next stop, the moon!',
+      transition: { type: 'push', from: 'top' },
       draw(ctx, t) {
         stars(ctx, t, 30);
         const landed = ease(t, 0, 3);

@@ -106,7 +106,15 @@ export default animation({
 - The player's controls cover about the bottom 15 pixels, or nearly 30 on a phone, while someone points at it. Don't put anything vital there.
 - A caption has at most 2 lines, split with `\n`, of about 40 characters. It types out at 32 characters a second, so leave time to read it: about 3 seconds for a few words, 5 for one full line and 7 for two.
 - A label's `x` is its middle (the screen's middle if left out) and its `y` is its baseline. Use a `size` of 9, 18 or 27. It is about `text.length * 6 * size / 9` pixels wide, so keep `x` at least half of that from both edges. Give dark text a light `shadow`.
-- Every scene but the first opens with a blocky wipe lasting `WIPE_SECONDS` (0.4). Labels are hidden during it, so start important action after it.
+
+## Transitions
+
+Scenes cut from one to the next. `transition` on the animation changes that for every scene but the first, and on a scene it changes how that scene opens. Stay with cuts, or one other kind, unless a change of place, time or mood calls for more.
+
+- By name: `'cut'`, `'fade'` (out to `ink`, then in), `'iris'` (a circle closes, then opens), `'blocks'`, `'wipe'` (uncovers the next scene over the last) or `'push'` (slides the last scene out).
+- With options: `{ type: 'fade' | 'iris' | 'blocks', seconds?, color? }`, `{ type: 'wipe', seconds?, from? }` or `{ type: 'push', seconds?, from? }`. `from` is `left`, `right` (the default), `top` or `bottom`, or for a wipe also `topleft`, `topright`, `bottomleft` or `bottomright`. A flash is `{ type: 'fade', color: '#ffffff', seconds: 0.3 }`.
+- A fade or an iris lasts 0.8 seconds: the last 0.4 of one scene and the first 0.4 of the next. The rest last 0.4 (`WIPE_SECONDS`), at the start of the next scene, with the last scene still on its final frame. None of them change the length of the video.
+- Labels and typing wait until the scene has opened, so start important action and give captions time after that. Don't put anything vital at the end of a scene before a fade or an iris.
 
 ## Shapes
 
@@ -164,7 +172,7 @@ export const zap: Sound = (s, when) => {
 
 Use `PixelPlayer` from `pixelvid/react` or `pixelvid/vue`, and import `pixelvid/player.css` once. Props: `animation`, `title`, `audio`, `defaultMuted`, `onMutedChange` (React) or `@muted-change` (Vue), and `onEnded` (React) or `@ended` (Vue), called once each time it plays to the end. `maxFps` (`:max-fps` in Vue) is optional and limits the pictures drawn a second. In Preact, use `pixelvid/react` with `react` and `react-dom` aliased to `preact/compat`, which `@preact/preset-vite` does. See `example/preact/Video.tsx`.
 
-For games: `controls={false}` hides the control bar and click-to-pause, `loop` repeats with no wipe and calls `onEnded` each pass, `skippable` adds a Skip button that jumps to the end, and `unmuteOnGesture` starts muted and turns the sound on at the first click or key press on the page. To `await` a cutscene, render the player inside a `new Promise` and pass its `resolve` as `onEnded`.
+For games: `controls={false}` hides the control bar and click-to-pause, `loop` repeats with a plain cut and calls `onEnded` each pass, `skippable` adds a Skip button that jumps to the end, and `unmuteOnGesture` starts muted and turns the sound on at the first click or key press on the page. To `await` a cutscene, render the player inside a `new Promise` and pass its `resolve` as `onEnded`.
 
 - Call `startAudio()` first thing in the click handler, before any `await`. Otherwise browsers block the sound.
 - Load the player and the video with `import()` inside that handler, so they aren't downloaded until someone presses play.

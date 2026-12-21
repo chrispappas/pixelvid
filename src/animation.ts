@@ -19,7 +19,34 @@ export type Scene = {
   /** Any other text on the screen at `t`. */
   labels?: (t: number) => Label[];
   sounds?: Cue[];
+  /** How this scene takes over from the one before, instead of the animation's `transition`. */
+  transition?: Transition;
 };
+export type Side = 'left' | 'right' | 'top' | 'bottom';
+export type Corner = 'topleft' | 'topright' | 'bottomleft' | 'bottomright';
+/**
+ * How one scene changes to the next. By name:
+ * - `cut`: at once, with nothing in between.
+ * - `fade`: the last scene fades out to a color, then the next fades in.
+ * - `iris`: a circle closes on the last scene, then opens on the next.
+ * - `blocks`: the next scene appears from behind blocks of color.
+ * - `wipe`: the next scene uncovers itself over the last, from a side or a corner.
+ * - `push`: the next scene slides in from a side and pushes the last one out.
+ *
+ * Or with options. `seconds` is 0.8 for a fade or an iris, half on each side of the change, and 0.4 for the rest,
+ * all of it at the start of the next scene. `color` is the animation's `ink` if left out, and `from` is `right`.
+ */
+export type Transition =
+  | 'cut'
+  | 'fade'
+  | 'iris'
+  | 'blocks'
+  | 'wipe'
+  | 'push'
+  | { type: 'cut' }
+  | { type: 'fade' | 'iris' | 'blocks'; seconds?: number; color?: string }
+  | { type: 'wipe'; seconds?: number; from?: Side | Corner }
+  | { type: 'push'; seconds?: number; from?: Side };
 /**
  * Centred on x (the middle of the screen if left out), with its baseline at y. `size` defaults to 9.
  * The shadow is the animation's `ink`, so give dark text a light `shadow`.
@@ -40,11 +67,13 @@ export type AnimationOptions = {
   /** The size of the screen in pixels. 256x144 if left out. */
   width?: number;
   height?: number;
-  /** The dark color behind captions, in the wipe between scenes and in the shadows of labels. */
+  /** The dark color behind captions, in transitions and in the shadows of labels. */
   ink?: string;
   /** The color of captions, and the height of the bar behind them. */
   captionColor?: string;
   captionHeight?: number;
+  /** How every scene but the first takes over from the one before, unless it has its own. `cut` if left out. */
+  transition?: Transition;
 };
 export type Animation = Required<Omit<AnimationOptions, 'music'>> & { music?: Music; duration: number };
 
@@ -57,10 +86,17 @@ export function animation({
   ink = '#14162a',
   captionColor = '#ffffff',
   captionHeight = 34,
+  transition = 'cut',
 }: AnimationOptions): Animation {
   if (!scenes.length) throw new Error('An animation needs at least one scene');
+  for (const chosen of [transition, ...scenes.map((scene) => scene.transition)]) {
+    const { type, color = ink } = typeof chosen === 'object' ? { color: undefined, ...chosen } : { type: chosen };
+    // The fade adds how see-through it is to the end of the color.
+    if (type === 'fade' && !/^#[0-9a-f]{6}$/i.test(color))
+      throw new Error(`Fades need colors like #1d2233, not ${color}`);
+  }
   const duration = scenes.reduce((sum, scene) => sum + scene.seconds, 0);
-  return { scenes, thumbnail, music, width, height, ink, captionColor, captionHeight, duration };
+  return { scenes, thumbnail, music, width, height, ink, captionColor, captionHeight, transition, duration };
 }
 
 export const clamp = (n: number, min = 0, max = 1) => Math.min(max, Math.max(min, n));
@@ -133,30 +169,4 @@ export function sceneAt({ scenes }: Animation, time: number) {
   let index = 0;
   while (index < scenes.length - 1 && time >= start + scenes[index].seconds) start += scenes[index++].seconds;
   return { scene: scenes[index], index, t: time - start };
-}
-
-/** Blocks wipe away for this long at the start of every scene but the first. */
-export const WIPE_SECONDS = 0.4;
-const BLOCK = 16;
-
-/** The art at the thumbnail's moment, without the caption bar or any text. */
-export function drawThumbnail(ctx: Ctx, animation: Animation) {
-  const { scene, t } = sceneAt(animation, animation.thumbnail);
-  scene.draw(ctx, t);
-}
-
-/** Draws everything but the text, which the player puts on top. */
-export function drawFrame(ctx: Ctx, animation: Animation, time: number) {
-  const { scene, index, t } = sceneAt(animation, time);
-  scene.draw(ctx, t);
-  const { width, height, ink, captionHeight } = animation;
-  if (scene.caption) rect(ctx, ink, 0, 0, width, captionHeight);
-
-  if (index > 0 && t < WIPE_SECONDS) {
-    const rows = Math.ceil(height / BLOCK);
-    for (let x = 0; x < width / BLOCK; x++)
-      for (let y = 0; y < rows; y++) {
-        if (noise(x * rows + y) > t / WIPE_SECONDS) rect(ctx, ink, x * BLOCK, y * BLOCK, BLOCK, BLOCK);
-      }
-  }
 }

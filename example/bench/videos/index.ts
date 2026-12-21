@@ -50,7 +50,8 @@ export const videos: BenchVideo[] = [
     id: 'kitchen-sink',
     name: 'Kitchen sink',
     level: 6,
-    description: '4 scenes with wipes, captions, music, dense sound cues, plasma, a 400-sprite swarm and 24 labels.',
+    description:
+      '4 scenes with transitions, captions, music, dense sound cues, plasma, a 400-sprite swarm and 24 labels.',
     load: () => import('./kitchen-sink.ts'),
   },
 ];

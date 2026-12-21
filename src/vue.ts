@@ -19,10 +19,10 @@ const icon = (name: IconName) =>
 
 // The text is real text on top of the canvas, so the browser draws it sharply at any size.
 // Text drawn on the canvas would be enlarged along with the pixel art, and come out blurry.
-function pixelText(animation: Animation, { lines, labels }: Playback['text']) {
+function pixelText(animation: Animation, { lines, labels, opacity }: Playback['text']) {
   return h(
     'svg',
-    { class: 'pixelvid-text', viewBox: `0 0 ${animation.width} ${animation.height}`, 'aria-hidden': 'true' },
+    { class: 'pixelvid-text', viewBox: `0 0 ${animation.width} ${animation.height}`, opacity, 'aria-hidden': 'true' },
     [
       ...lines.map(({ key, x, y, shown, hidden }) =>
         h('text', { key, x, y, 'font-size': 9, fill: animation.captionColor }, [

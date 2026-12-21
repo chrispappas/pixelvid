@@ -232,6 +232,7 @@ export default animation({
   width: W,
   height: H,
   ink: '#0b0d24',
+  transition: 'iris',
   captionColor: '#e8f0ff',
   thumbnail: START[1]! + 0.75,
   scenes: [
@@ -247,6 +248,7 @@ export default animation({
     {
       seconds: SCENE[1]!,
       caption: 'The wind-up. The shot...',
+      transition: 'cut',
       draw: postScene,
       labels: (t) => [
         ...(t > POST.at && t < 1.9 ? [{ text: 'PING!', x: 268, y: 58, size: 18, color: '#ffd84d' }] : []),

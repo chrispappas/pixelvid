@@ -496,6 +496,7 @@ export default animation({
   height: H,
   thumbnail: START[2]! + 5.2,
   ink: '#07081a',
+  transition: 'fade',
   captionColor: '#f2d58a',
   scenes: [
     {

@@ -1,6 +1,7 @@
 /// <reference types="node" />
-import { drawFrame, rect, sceneAt, type Animation } from './animation.ts';
+import { rect, sceneAt, type Animation } from './animation.ts';
 import { PixelCanvas } from './canvas.ts';
+import { drawFrame, transitionsAt } from './frame.ts';
 import { textAt } from './playback.ts';
 import { soundEvents } from './soundtrack.ts';
 
@@ -49,13 +50,17 @@ export function preview(animation: Animation, { times, columns = 3, scale = 2 }:
   soundEvents(animation);
   if (animation.thumbnail < 0 || animation.thumbnail > duration)
     problems.add(`The thumbnail is at ${animation.thumbnail}s, but the video lasts ${duration}s`);
+  let begins = 0;
   scenes.forEach(({ seconds, caption = '', sounds = [] }, i) => {
+    const { start, end } = transitionsAt(animation, begins);
+    begins += seconds;
+    if (start.after + end.before > seconds) problems.add(`Scene ${i + 1}: it's shorter than its transitions`);
     const lines = caption.split('\n');
     if (caption && 8 + lines.length * 13 > captionHeight)
       problems.add(`Scene ${i + 1}: the caption has too many lines for its bar`);
     for (const line of lines)
       if (line.length * 6 > width) problems.add(`Scene ${i + 1}: "${line}" is too wide for the screen`);
-    if (caption.length / 32 > seconds) problems.add(`Scene ${i + 1}: the caption doesn't finish typing`);
+    if (start.after + caption.length / 32 > seconds) problems.add(`Scene ${i + 1}: the caption doesn't finish typing`);
     for (const cue of sounds)
       if (cue.at < 0 || cue.at >= seconds)
         problems.add(`Scene ${i + 1}: a sound is at ${cue.at}s, but the scene lasts ${seconds}s`);

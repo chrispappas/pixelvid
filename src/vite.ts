@@ -1,8 +1,9 @@
 /// <reference types="node" />
 import { parse, resolve } from 'node:path';
 import { runnerImport, type Plugin } from 'vite';
-import { drawThumbnail, type Animation } from './animation.ts';
+import type { Animation } from './animation.ts';
 import { PixelCanvas } from './canvas.ts';
+import { drawThumbnail } from './frame.ts';
 
 const SUFFIX = '?thumbnail';
 

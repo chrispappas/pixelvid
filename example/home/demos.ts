@@ -2,6 +2,7 @@
 import {
   animation,
   HEIGHT,
+  Painter,
   rect,
   renderSoundtrack,
   sceneAt,
@@ -12,6 +13,7 @@ import {
   type Animation,
   type Ctx,
   type Music,
+  type Transition,
 } from 'pixelvid';
 import * as sounds from 'pixelvid/sounds';
 import frogVideo, { colors, frog } from '../frog.ts';
@@ -34,6 +36,53 @@ function add<Tag extends 'button' | 'canvas' | 'div' | 'figcaption' | 'input' | 
 }
 const picture = (parent: Element, width: number, height: number, label: string) =>
   add(parent, 'canvas', { width, height }, { role: 'img', 'aria-label': label });
+
+// ---------- Transitions ----------
+
+const TRANSITIONS: Record<string, Transition> = {
+  Cut: 'cut',
+  Fade: 'fade',
+  Flash: { type: 'fade', color: '#ffffff', seconds: 0.4 },
+  Iris: 'iris',
+  Blocks: 'blocks',
+  'Wipe from the right': 'wipe',
+  'Wipe from the left': { type: 'wipe', from: 'left' },
+  'Wipe from the top': { type: 'wipe', from: 'top' },
+  'Wipe from the bottom': { type: 'wipe', from: 'bottom' },
+  'Wipe from a corner': { type: 'wipe', from: 'topleft' },
+  'Push from the right': 'push',
+  'Push from the top': { type: 'push', from: 'top' },
+};
+
+export function transitions(figure: HTMLElement) {
+  const canvas = picture(figure, WIDTH, HEIGHT, 'A frog at its pond, then a rocket over the moon');
+  const bar = add(figure, 'div', { className: 'bar' });
+  const select = add(bar, 'select', {}, { 'aria-label': 'Transition' });
+  for (const name of Object.keys(TRANSITIONS)) add(select, 'option', { textContent: name });
+  const button = add(bar, 'button', { textContent: 'Play it' });
+  add(figure, 'figcaption', { textContent: 'The pond, then the moon. Pick how to get there.' });
+
+  // The pond from 0.5 seconds and the moon from 2, both without a caption.
+  const part = ({ draw }: Animation['scenes'][number], from: number) => ({
+    seconds: 1.2,
+    draw: (ctx: Ctx, t: number) => draw(ctx, from + t),
+  });
+  const scenes = [part(frogVideo.scenes[0], 0.5), part(rocketVideo.scenes[1], 2)];
+  let request = 0;
+  function play() {
+    cancelAnimationFrame(request);
+    const video = animation({ scenes, ink: INK, transition: TRANSITIONS[select.value] });
+    const painter = new Painter(canvas, video);
+    const start = performance.now();
+    request = requestAnimationFrame(function tick(now) {
+      const time = Math.min(video.duration, Math.max(0, now - start) / 1000);
+      painter.draw(time);
+      if (time < video.duration) request = requestAnimationFrame(tick);
+    });
+  }
+  new Painter(canvas, animation({ scenes })).draw(0);
+  select.onchange = button.onclick = play;
+}
 
 // ---------- One frame, rectangle by rectangle ----------
 

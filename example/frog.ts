@@ -73,6 +73,7 @@ const CAUGHT = flyAt(SNAP + 0.25);
 export default animation({
   thumbnail: 5.25,
   ink: '#12323a',
+  transition: 'blocks',
   scenes: [
     {
       seconds: 4,

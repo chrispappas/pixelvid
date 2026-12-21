@@ -1,7 +1,7 @@
 import { animation, ease, every, HEIGHT, noise, rect, sprite, WIDTH, type Ctx } from 'pixelvid';
 import { ding, plop, tada, tick } from 'pixelvid/sounds';
 
-// Level 6: everything at once. Four scenes with wipes, captions, music, dense sound cues,
+// Level 6: everything at once. Four scenes with transitions, captions, music, dense sound cues,
 // a 2px plasma, a 400-sprite swarm, and many labels.
 
 // prettier-ignore
@@ -33,6 +33,7 @@ function swarm(ctx: Ctx, t: number, count: number) {
 }
 
 export default animation({
+  transition: 'blocks',
   scenes: [
     {
       seconds: 4,

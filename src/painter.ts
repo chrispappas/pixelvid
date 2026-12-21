@@ -1,6 +1,7 @@
 // Draws frames into memory, then puts each on the canvas in one go. That's several times faster than a canvas
 // call for every rectangle, with or without a graphics card.
-import { drawFrame, type Animation, type Ctx } from './animation.ts';
+import type { Animation, Ctx } from './animation.ts';
+import { drawFrame } from './frame.ts';
 
 /** Colors remembered before starting over, in case a scene makes up new ones all the time. */
 const MAX_COLORS = 4096;
@@ -9,9 +10,10 @@ let swatch: OffscreenCanvasRenderingContext2D | undefined;
 
 /** The bytes of any color a canvas understands as one number, alpha first. Undefined if it isn't a color. */
 function readColor(color: string) {
-  if (/^#[0-9a-f]{6}$/i.test(color)) {
-    const rgb = parseInt(color.slice(1), 16);
-    return (0xff000000 | ((rgb & 0xff) << 16) | (rgb & 0xff00) | (rgb >> 16)) >>> 0;
+  if (/^#([0-9a-f]{6}|[0-9a-f]{8})$/i.test(color)) {
+    const rgb = parseInt(color.slice(1, 7), 16);
+    const alpha = parseInt(color.slice(7) || 'ff', 16);
+    return ((alpha << 24) | ((rgb & 0xff) << 16) | (rgb & 0xff00) | (rgb >> 16)) >>> 0;
   }
   swatch ??= new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true })!;
   // A canvas ignores what it can't read, so a bad color leaves both of these as they were.

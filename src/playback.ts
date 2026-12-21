@@ -1,5 +1,6 @@
 // Everything the React and Vue players share: the clock, the sound, and what to show. They only add the markup.
-import { sceneAt, WIPE_SECONDS, type Animation } from './animation.ts';
+import { sceneAt, type Animation } from './animation.ts';
+import { transitionsAt } from './frame.ts';
 import { Painter } from './painter.ts';
 import { Soundtrack } from './soundtrack.ts';
 
@@ -32,7 +33,7 @@ export class Playback {
   private ended = false;
   private textTime?: number;
   private textKey = '';
-  private lastText: ReturnType<typeof textAt> = { lines: [], labels: [] };
+  private lastText: ReturnType<typeof textAt> = { lines: [], labels: [], opacity: 1 };
   /** The most pictures to draw a second. As many as the screen shows if left out. */
   maxFps?: number;
   /** Called once each time the animation plays to the end, not when paused there. */
@@ -177,11 +178,17 @@ export class Playback {
   }
 }
 
-/** The text on the screen at `time`: the lines of the caption, as typed out so far, and the labels. */
+/**
+ * The text on the screen at `time`: the lines of the caption, as typed out so far, and the labels. It waits until the
+ * scene has opened, and fades out or disappears as the scene closes.
+ */
 export function textAt(animation: Animation, time: number) {
   const { width, ink } = animation;
   const { scene, index, t } = sceneAt(animation, time);
-  let typed = Math.floor(t * 32);
+  const { start, end, opened, closed } = transitionsAt(animation, time);
+  const opacity = end.type === 'fade' ? 1 - closed : 1;
+  if (closed > 0 && end.type !== 'fade') return { lines: [], labels: [], opacity };
+  let typed = Math.floor((t - start.after) * 32);
   const lines = scene.caption
     ? scene.caption.split('\n').map((line, i) => {
         const shown = Math.max(0, typed);
@@ -197,7 +204,7 @@ export function textAt(animation: Animation, time: number) {
       })
     : [];
   const labels =
-    index > 0 && t < WIPE_SECONDS
+    opened < 1
       ? []
       : (scene.labels?.(t) ?? []).map(({ text, x = width / 2, y, size = 9, color = '#ffffff', shadow = ink }, i) => ({
           key: `${index},label${i}`,
@@ -209,7 +216,7 @@ export function textAt(animation: Animation, time: number) {
           shadow,
           offset: size / 9,
         }));
-  return { lines, labels };
+  return { lines, labels, opacity };
 }
 
 export const clock = (seconds: number) =>

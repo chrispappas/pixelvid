@@ -22,6 +22,7 @@ import {
   type Ctx,
   type Scene,
   type Synth,
+  type Transition,
 } from 'pixelvid';
 import { PixelCanvas } from 'pixelvid/canvas';
 import { preview } from 'pixelvid/preview';
@@ -271,7 +272,7 @@ test('the same moment always draws the same frame, in any order', () => {
   assert.notDeepEqual(forwards[1], forwards[4]);
 });
 
-test('captions get a bar, thumbnails do not, and the wipe covers any size of screen', () => {
+test('captions get a bar, thumbnails do not, and blocks cover any size of screen', () => {
   const draw: Scene['draw'] = (ctx) => rect(ctx, '#ffffff', 0, 0, 40, 25);
   const video = animation({
     width: 40,
@@ -279,6 +280,7 @@ test('captions get a bar, thumbnails do not, and the wipe covers any size of scr
     ink: '#112233',
     captionHeight: 5,
     thumbnail: 2,
+    transition: 'blocks',
     scenes: [scene(1, { draw, caption: 'Hi' }), scene(2, { draw })],
   });
   const colorsAt = (time: number) => {
@@ -383,8 +385,9 @@ test('both players show text as real text, and the same markup', async () => {
   assert.equal(tidy(await renderToString(createSSRApp(VuePlayer, bare))), tidy(reactBare));
 });
 
-test('text is typed out in place, and labels wait for the wipe', () => {
+test('text is typed out in place, and waits for the transition', () => {
   const video = animation({
+    transition: 'wipe',
     scenes: [scene(2, { caption: 'Hello\nyou' }), scene(2, { labels: () => [{ text: 'Hi', y: 50 }] })],
   });
   const typed = (time: number) => textAt(video, time).lines.map(({ shown, hidden }) => [shown, hidden]);
@@ -398,6 +401,126 @@ test('text is typed out in place, and labels wait for the wipe', () => {
   ]);
   assert.deepEqual(textAt(video, 2.1).labels, []);
   assert.equal(textAt(video, 2.5).labels[0].text, 'Hi');
+  assert.equal(textAt({ ...video, transition: 'cut' }, 2).labels[0].text, 'Hi');
+
+  // Typing starts once the scene has opened.
+  const late = animation({ scenes: [scene(2), scene(2, { caption: 'Hello', transition: 'blocks' })] });
+  assert.equal(textAt(late, 2.39).lines[0].shown, '');
+  assert.equal(textAt(late, 2.5).lines[0].shown, 'Hel');
+
+  // A fade takes the text with it, and an iris hides it.
+  const at = (transition: Transition) => textAt({ ...video, transition }, 1.8);
+  assert.ok(Math.abs(at('fade').opacity - 0.5) < 1e-9);
+  assert.equal(at('fade').lines.length, 2);
+  assert.equal(at('iris').lines.length, 0);
+});
+
+/** Red for 1 second, then blue, on a screen of 40x24. */
+function redThenBlue(transition?: Transition, first?: Transition) {
+  const paint = (color: string) => (ctx: Ctx) => rect(ctx, color, -10, -10, 100, 100);
+  return animation({
+    width: 40,
+    height: 24,
+    ink: '#000000',
+    transition,
+    scenes: [scene(1, { draw: paint('#ff0000'), transition: first }), scene(1, { draw: paint('#0000ff') })],
+  });
+}
+function shown(video: Animation, time: number) {
+  const canvas = new PixelCanvas(video.width, video.height);
+  drawFrame(canvas, video, time);
+  return pixels(canvas);
+}
+
+test('scenes cut from one to the next unless asked for a transition', () => {
+  for (const video of [redThenBlue(), redThenBlue('cut'), redThenBlue({ type: 'cut' })]) {
+    assert.deepEqual(new Set(shown(video, 0.999).flat()), new Set(['#ff0000']));
+    assert.deepEqual(new Set(shown(video, 1).flat()), new Set(['#0000ff']));
+  }
+  // A scene's own choice wins.
+  const video = redThenBlue('blocks');
+  video.scenes[1].transition = 'cut';
+  assert.deepEqual(new Set(shown(video, 1).flat()), new Set(['#0000ff']));
+});
+
+test('fades and irises close on one scene and open on the next', () => {
+  assert.equal(shown(redThenBlue({ type: 'fade', seconds: 1 }), 0.75)[5][5], '#7f0000');
+  assert.equal(shown(redThenBlue({ type: 'fade', seconds: 1 }), 1)[5][5], '#000000');
+  assert.equal(shown(redThenBlue({ type: 'fade', seconds: 1, color: '#ffffff' }), 1.25)[5][5], '#8080ff');
+  assert.equal(shown(redThenBlue('fade'), 1.4)[5][5], '#0000ff');
+  for (const [time, color] of [
+    [0.8, '#ff0000'],
+    [1.2, '#0000ff'],
+  ] as const) {
+    const rows = shown(redThenBlue('iris'), time);
+    assert.deepEqual([rows[0][0], rows[12][20], rows[23][39]], ['#000000', color, '#000000']);
+  }
+  assert.deepEqual(new Set(shown(redThenBlue('iris'), 1).flat()), new Set(['#000000']));
+  assert.throws(() => redThenBlue({ type: 'fade', color: 'white' }), /#1d2233/);
+  assert.throws(() => animation({ scenes: [scene(1)], ink: 'navy', transition: 'fade' }), /#1d2233/);
+});
+
+test('wipes come from every side and corner', () => {
+  const [red, blue] = ['#ff0000', '#0000ff'];
+  // The colors of the top left, top right, bottom left and bottom right corners, early on.
+  const corners = {
+    left: [blue, red, blue, red],
+    right: [red, blue, red, blue],
+    top: [blue, blue, red, red],
+    bottom: [red, red, blue, blue],
+    topleft: [blue, red, red, red],
+    topright: [red, blue, red, red],
+    bottomleft: [red, red, blue, red],
+    bottomright: [red, red, red, blue],
+  };
+  for (const [from, expected] of Object.entries(corners)) {
+    const video = redThenBlue({ type: 'wipe', from: from as keyof typeof corners });
+    const rows = shown(video, 1.08);
+    assert.deepEqual([rows[0][0], rows[0][39], rows[23][0], rows[23][39]], expected, from);
+    assert.deepEqual(new Set(shown(video, 1).flat()), new Set([red]), from);
+    assert.deepEqual(new Set(shown(video, 1.4).flat()), new Set([blue]), from);
+  }
+});
+
+test('a push moves both scenes, and keeps each inside its own part of the screen', () => {
+  const mark = (color: string, dot: string) => (ctx: Ctx) => {
+    ctx.save(); // never restored, which mustn't move the next scene
+    ctx.translate(-10, 0);
+    rect(ctx, color, -50, 0, 200, 24);
+    rect(ctx, dot, 10, 0, 1, 24);
+  };
+  const video = animation({
+    width: 40,
+    height: 24,
+    transition: { type: 'push', from: 'right' },
+    scenes: [scene(1, { draw: mark('#ff0000', '#ffff00') }), scene(1, { draw: mark('#0000ff', '#00ffff') })],
+  });
+  const row = shown(video, 1.1)[0];
+  // A quarter of the way: the last scene has moved 10 pixels left, so its mark is gone, and the next starts at 30.
+  assert.deepEqual([row[0], row[29], row[30], row[31]], ['#ff0000', '#ff0000', '#00ffff', '#0000ff']);
+});
+
+test('the first scene opens with a transition only if it asks for one', () => {
+  assert.equal(shown(redThenBlue('fade'), 0)[5][5], '#ff0000');
+  for (const first of ['fade', 'iris', 'blocks', 'wipe', 'push'] as const) {
+    assert.deepEqual(new Set(shown(redThenBlue('cut', first), 0).flat()), new Set(['#000000']), first);
+    assert.equal(shown(redThenBlue('cut', first), 0.5)[5][5], '#ff0000', first);
+  }
+});
+
+test('Painter and PixelCanvas agree all the way through every transition', () => {
+  const types = ['fade', 'iris', 'blocks', 'wipe', 'push'] as const;
+  const all: Transition[] = [...types, { type: 'wipe', from: 'bottomleft' }, { type: 'push', from: 'top' }];
+  for (const transition of all) {
+    const scenes = rocket.scenes.map((each) => ({ ...each, transition }));
+    const video = animation({ ...rocket, scenes });
+    const { canvas, rows } = fakeCanvas();
+    const painter = new Painter(canvas, video);
+    for (let time = 3.55; time < 4.5; time += 0.05) {
+      painter.draw(time);
+      assert.deepEqual(rows(), shown(video, time), `${JSON.stringify(transition)} at ${time}`);
+    }
+  }
 });
 
 test('playback runs only while something is subscribed, and can pause, seek and replay', () => {

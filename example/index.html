@@ -41,10 +41,10 @@
         <a href="./bench/index.html">benchmark it</a>.
       </p>
 
-      <h2>A whole cartoon in under 9 KB</h2>
+      <h2>A whole cartoon in under 11 KB</h2>
       <p>
         Press play on the frog on the <a href="./react/index.html">React page</a> and the browser fetches seven small
-        scripts, about 8.5 KB gzipped. That covers the picture, the music, the sound effects and the player. The frog’s
+        scripts, about 10.3 KB gzipped. That covers the picture, the music, the sound effects and the player. The frog’s
         own script is 1.2 KB of it, and the rest is shared, so the rocket after it costs only 0.8 KB more.
       </p>
 
@@ -73,14 +73,22 @@
   return x - Math.floor(x);
 };</code></pre>
       <p>
-        It places the rocket’s stars and the ripples on the pond. It also runs the blocky wipe between scenes: the
-        screen is cut into 16 × 9 blocks, each with its own <code>noise</code> value, and a block disappears once the
-        wipe’s progress passes it.
+        It places the rocket’s stars and the ripples on the pond. It also runs the blocky transition between the frog’s
+        scenes: the screen is cut into 16 × 9 blocks, each with its own <code>noise</code> value, and a block disappears
+        once the transition’s progress passes it.
       </p>
       <p>
         Motion is mostly a little arithmetic. The fly wanders because its position adds up sine waves of different
         speeds, so it takes a long time to repeat itself.
       </p>
+
+      <h2>From one scene to the next</h2>
+      <p>
+        Scenes simply cut from one to the next, unless they ask for a transition. Those are functions of time too. A
+        wipe or a push draws both scenes in the same frame and trims every rectangle to the part of the screen its scene
+        has. A fade lays one see-through rectangle over everything.
+      </p>
+      <figure id="transitions"></figure>
 
       <h2>Everything is a rectangle</h2>
       <p>
@@ -200,7 +208,7 @@ const reach = clamp((t - SNAP) / 0.25);
       <h2>The thumbnails draw themselves</h2>
       <p>
         Since a frame is just a function call, a build can make one too. The Vite plugin runs a video’s
-        <code>draw</code> function in Node against an 85-line imitation of a canvas. It knows how to fill rectangles,
+        <code>draw</code> function in Node against a 98-line imitation of a canvas. It knows how to fill rectangles,
         move, scale and save a PNG, and that’s all the art needs.
       </p>
       <p>

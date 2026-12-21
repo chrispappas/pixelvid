@@ -87,7 +87,8 @@ export default animation({
 | Option            | Default   |                                                                                                                                      |
 | ----------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `width`, `height` | 256, 144  | The size of the screen in pixels. `WIDTH` and `HEIGHT` are only the defaults, so use your own numbers in `draw` if you change these. |
-| `ink`             | `#14162a` | The color behind captions, in the wipe between scenes and in the shadows of labels                                                   |
+| `ink`             | `#14162a` | The color behind captions, in transitions and in the shadows of labels                                                               |
+| `transition`      | `'cut'`   | How each scene takes over from the one before. See [below](#transitions).                                                            |
 | `captionColor`    | `#ffffff` |                                                                                                                                      |
 | `captionHeight`   | 34        | The height of the bar behind captions. Each line of a caption is 13 pixels.                                                          |
 
@@ -141,6 +142,47 @@ export default animation({
   ],
 });
 ```
+
+### Transitions
+
+Scenes cut straight from one to the next. For something softer, set `transition` on the whole animation, on one scene, or both. A scene's own choice wins, and says how that scene _opens_.
+
+| Transition | Looks like                                                                         |
+| ---------- | ---------------------------------------------------------------------------------- |
+| `'cut'`    | A smash cut: the next scene is just there. The default.                            |
+| `'fade'`   | The last scene fades out to `ink`, then the next fades in. In white, it's a flash. |
+| `'iris'`   | A circle closes on the last scene, then opens on the next, like an old cartoon.    |
+| `'blocks'` | The next scene appears from behind big blocks of `ink`.                            |
+| `'wipe'`   | The next scene uncovers itself over the last, from any side or corner.             |
+| `'push'`   | The next scene slides in from a side and pushes the last one out.                  |
+
+Write an object to change the details:
+
+```ts
+// transitions.ts
+import { animation, rect, type Scene } from 'pixelvid';
+
+const plain = (color: string): Scene => ({ seconds: 2, draw: (ctx) => rect(ctx, color, 0, 0, 256, 144) });
+
+export default animation({
+  transition: 'fade',
+  scenes: [
+    plain('#ff5d5d'),
+    plain('#4fb3ff'), // fades, like every scene that doesn't choose
+    { ...plain('#5cc46a'), transition: { type: 'wipe', from: 'topleft', seconds: 0.6 } },
+    { ...plain('#ffe066'), transition: { type: 'fade', color: '#ffffff', seconds: 0.3 } },
+    { ...plain('#8f88d8'), transition: 'cut' },
+  ],
+});
+```
+
+- `seconds` is 0.8 for a fade or an iris, half before the change and half after. It's 0.4 for the rest, all of it after. The length of the video stays the same.
+- `from` is for a wipe or a push: `left`, `right` (the default), `top` or `bottom`. A wipe can also start from `topleft`, `topright`, `bottomleft` or `bottomright`.
+- `color` is for a fade, an iris or blocks. It's the animation's `ink` if left out. A fade needs it written as `#rrggbb`.
+- Text waits until its scene has opened.
+- The first scene has nothing before it, so it opens from `ink`, and only if it has a `transition` of its own.
+
+Before version 0.7, every scene opened with blocks. Add `transition: 'blocks'` to keep that.
 
 ### Rules that keep it working
 
@@ -216,7 +258,7 @@ A few more props suit a title screen or a cutscene. In Vue, write them in kebab 
 | Prop              | Does                                                                                                                                                             |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `controls`        | `false` hides the control bar, and a click on the picture no longer pauses it, so the player can sit behind a menu.                                              |
-| `loop`            | Starts again from the beginning at the end, with no wipe. `onEnded` is called on each pass.                                                                      |
+| `loop`            | Starts again from the beginning at the end, with a plain cut. `onEnded` is called on each pass.                                                                  |
 | `skippable`       | Shows a button in the top right corner that jumps to the end. `onEnded` is called then too.                                                                      |
 | `unmuteOnGesture` | Starts muted, then turns the sound on at the first click or key press anywhere on the page. Browsers keep a page quiet until then, so `startAudio` can wait too. |
 

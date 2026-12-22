@@ -1,5 +1,7 @@
 import { rect, type Ctx } from './animation.ts';
 
+export { bake, type Baked, type BakedOptions } from './bake.ts';
+
 /** A pair of x values: the first and the last pixel of one run along a row, both filled. */
 export type Span = [from: number, to: number];
 
@@ -7,7 +9,16 @@ export type Span = [from: number, to: number];
  * Any shape, as the pixels it fills: for each row from `top` to `bottom`, the runs of pixels it covers. Write your
  * own to draw a shape this module doesn't have, and `fill` will draw it like the rest.
  */
-export type Shape = { top: number; bottom: number; row: (y: number) => Span[] };
+export type Shape = {
+  top: number;
+  bottom: number;
+  row: (y: number) => Span[];
+  /**
+   * For rounded shapes, which way the surface faces at a pixel, for `shadeSolid`: from 0, 0 in the middle, toward
+   * the viewer, to a length of about 1 at the edge.
+   */
+  facing?: (x: number, y: number) => Point;
+};
 
 /** The color of each pixel, for shading. Neighbors that get the same color are drawn as one rectangle. */
 export type Shade = (x: number, y: number) => string;
@@ -45,6 +56,7 @@ export function ellipse(cx: number, cy: number, rx: number, ry: number): Shape {
       const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - ((at - y) / (rows + 0.5)) ** 2)));
       return [[x - w, x + w]];
     },
+    facing: (px, py) => ({ x: (px - x) / (rx + 0.5), y: (py - y) / (ry + 0.5) }),
   };
 }
 
@@ -66,6 +78,138 @@ export function ring(cx: number, cy: number, rx: number, ry: number, thickness =
         [from, left - 1],
         [right + 1, to],
       ].filter(([a, b]) => a <= b) as Span[];
+    },
+  };
+}
+
+/** A point with the radius of the limb there. */
+export type Joint = Point & { r: number };
+
+/**
+ * An arm, leg, neck or body: a round-ended line through the joints, as thick as each one's radius and tapering
+ * between them. A radius of `r` is `2 * r + 1` pixels across, as in `circle`. Joints can be between pixels, so a
+ * limb that moves slowly moves smoothly.
+ */
+export function limb(...joints: Joint[]): Shape {
+  const left = Math.floor(Math.min(...joints.map((j) => j.x - j.r)));
+  const right = Math.ceil(Math.max(...joints.map((j) => j.x + j.r)));
+  /** How far a pixel is from the middle of the limb, and which way: a length of 1 is the edge. */
+  const facing = (x: number, y: number) => {
+    let best = { x: Infinity, y: Infinity };
+    joints.forEach((a, i) => {
+      if (i === joints.length - 1 && i > 0) return;
+      const b = joints[i + 1] ?? a;
+      const [dx, dy] = [b.x - a.x, b.y - a.y];
+      const along = Math.min(1, Math.max(0, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+      const r = a.r + (b.r - a.r) * along + 0.5;
+      const at = { x: (x - a.x - dx * along) / r, y: (y - a.y - dy * along) / r };
+      if (Math.hypot(at.x, at.y) < Math.hypot(best.x, best.y)) best = at;
+    });
+    return best;
+  };
+  return {
+    top: Math.floor(Math.min(...joints.map((j) => j.y - j.r))),
+    bottom: Math.ceil(Math.max(...joints.map((j) => j.y + j.r))),
+    row: (y) =>
+      runs(left, right, (x) => {
+        const at = facing(x, y);
+        return at.x * at.x + at.y * at.y < 1;
+      }),
+    facing,
+  };
+}
+
+/** A tail or a tentacle: a limb that bends smoothly through its joints instead of turning at each one. */
+export function curl(...joints: Joint[]): Shape {
+  const steps = 6;
+  const at = (i: number) => joints[Math.min(joints.length - 1, Math.max(0, i))];
+  const smooth = joints.slice(1).flatMap((_, i) => {
+    const [before, from, to, after] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+    // A Catmull-Rom curve, which passes through every joint.
+    const between = (key: keyof Joint, t: number) => {
+      const [a, b, c, d] = [before[key], from[key], to[key], after[key]];
+      return b + (t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)))) / 2;
+    };
+    return Array.from({ length: steps }, (_, step) => {
+      const t = step / steps;
+      return { x: between('x', t), y: between('y', t), r: Math.max(0, between('r', t)) };
+    });
+  });
+  return limb(...smooth, joints[joints.length - 1]);
+}
+
+/** The runs of pixels from `left` to `right` that `inside` says yes to. */
+function runs(left: number, right: number, inside: (x: number) => boolean) {
+  const spans: Span[] = [];
+  for (let x = left; x <= right; x++) {
+    if (!inside(x)) continue;
+    const last = spans[spans.length - 1];
+    if (last && last[1] === x - 1) last[1] = x;
+    else spans.push([x, x]);
+  }
+  return spans;
+}
+
+const rowOf = (shape: Shape, y: number) => (y < shape.top || y > shape.bottom ? [] : shape.row(y));
+const covers = (spans: Span[], x: number) => spans.some(([from, to]) => x >= from && x <= to);
+
+/** Several shapes as one, so that a body and its neck share their shading and their outline. */
+export function joined(...shapes: Shape[]): Shape {
+  const solid = shapes.filter((shape) => shape.facing);
+  return {
+    top: Math.min(...shapes.map((shape) => shape.top)),
+    bottom: Math.max(...shapes.map((shape) => shape.bottom)),
+    row(y) {
+      const spans: Span[] = [];
+      for (const [from, to] of shapes.flatMap((shape) => rowOf(shape, y)).sort((a, b) => a[0] - b[0])) {
+        const last = spans[spans.length - 1];
+        if (last && from <= last[1] + 1) last[1] = Math.max(last[1], to);
+        else spans.push([from, to]);
+      }
+      return spans;
+    },
+    // Whichever shape the pixel is deepest inside.
+    facing: solid.length
+      ? (x, y) =>
+          solid
+            .map((shape) => shape.facing!(x, y))
+            .reduce((best, at) => (Math.hypot(at.x, at.y) < Math.hypot(best.x, best.y) ? at : best))
+      : undefined,
+  };
+}
+
+/** Only the part of `shape` that is inside `other`, to keep a belly or a stripe within its body. */
+export function overlap(shape: Shape, other: Shape): Shape {
+  return {
+    ...shape,
+    top: Math.max(shape.top, other.top),
+    bottom: Math.min(shape.bottom, other.bottom),
+    row: (y) =>
+      shape
+        .row(y)
+        .flatMap(([a, b]) => other.row(y).map(([c, d]): Span => [Math.max(a, c), Math.min(b, d)]))
+        .filter(([from, to]) => from <= to)
+        .sort((a, b) => a[0] - b[0]),
+  };
+}
+
+/** The pixels just outside a shape, or with `inside`, the ones just within its edge. Corners are left open. */
+export function outline(shape: Shape, { inside = false }: { inside?: boolean } = {}): Shape {
+  const grow = inside ? 0 : 1;
+  return {
+    top: shape.top - grow,
+    bottom: shape.bottom + grow,
+    row(y) {
+      const [above, here, below] = [y - 1, y, y + 1].map((at) => rowOf(shape, at));
+      const all = [...above, ...here, ...below];
+      if (!all.length) return [];
+      const left = Math.min(...all.map(([from]) => from)) - grow;
+      const right = Math.max(...all.map(([, to]) => to)) + grow;
+      return runs(left, right, (x) => {
+        if (covers(here, x) !== inside) return false;
+        const around = [covers(here, x - 1), covers(here, x + 1), covers(above, x), covers(below, x)];
+        return inside ? around.includes(false) : around.includes(true);
+      });
     },
   };
 }
@@ -155,13 +299,18 @@ export function shadeRound(
   colors: string[],
   light: Point = { x: -1, y: -1 },
 ): Shade {
-  const x0 = Math.round(cx);
-  const y0 = Math.round(cy);
+  return shadeSolid(ellipse(cx, cy, rx, ry), colors, light);
+}
+
+/**
+ * Shading for a rounded shape, lit like `shadeRound`: an `ellipse`, a `limb`, a `curl`, or several of them `joined`.
+ * Shapes with straight edges are flat, so they get one color all over.
+ */
+export function shadeSolid(shape: Shape, colors: string[], light: Point = { x: -1, y: -1 }): Shade {
   const length = Math.hypot(light.x, light.y, 1);
   const [lx, ly, lz] = [light.x / length, light.y / length, 1 / length];
   return (x, y) => {
-    const nx = (x - x0) / (rx + 0.5);
-    const ny = (y - y0) / (ry + 0.5);
+    const { x: nx, y: ny } = shape.facing?.(x, y) ?? { x: 0, y: 0 };
     const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
     const bright = Math.max(0, nx * lx + ny * ly + nz * lz);
     return colors[Math.min(colors.length - 1, Math.floor(bright * colors.length))];

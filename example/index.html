@@ -223,6 +223,11 @@ const reach = clamp((t - SNAP) / 0.25);
         ellipses built from 1-pixel rows, so the same code draws it small on its lily pad and six times as big for the
         close-up. The jungle, the river, the insects and the sounds take 4.2 KB gzipped.
       </p>
+      <p>
+        The newts, also at the top, have no sprites at all. Their legs and tails are lines that taper from joint to
+        joint, so moving a joint moves the leg. Working out those shapes is slow, so each of their 36 frames is drawn
+        once and kept as rows of color. The second newt is the first one, flipped, with its colors swapped.
+      </p>
       <p>Next: <a href="https://github.com/chrispappas/pixelvid#make-a-video">make your own</a>.</p>
     </main>
     <script type="module" src="./home/main.ts"></script>

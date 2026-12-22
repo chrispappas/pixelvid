@@ -28,15 +28,22 @@ import { PixelCanvas } from 'pixelvid/canvas';
 import { preview } from 'pixelvid/preview';
 import * as sounds from 'pixelvid/sounds';
 import {
+  bake,
   bands,
   circle,
+  curl,
   dither,
   fill,
-  frame as outline,
+  frame as box,
+  joined,
+  limb,
   line,
+  outline,
+  overlap,
   polygon,
   prism,
   ring,
+  shadeSolid,
   sphere,
   type Shape,
 } from 'pixelvid/shapes';
@@ -213,7 +220,7 @@ test('sprite scales, flips and anchors, and stack lays sprites over one another'
 test('bands split a box into steps, and dither alternates two colors', () => {
   const canvas = new PixelCanvas(2, 5);
   bands(canvas, ['#ff0000', '#00ff00'], 0, 0, 1, 5);
-  fill(canvas, dither('#0000ff', '#ffffff'), outline(1, 0, 1, 2));
+  fill(canvas, dither('#0000ff', '#ffffff'), box(1, 0, 1, 2));
   assert.deepEqual(pixels(canvas), [
     ['#ff0000', '#ffffff'],
     ['#ff0000', '#0000ff'],
@@ -719,6 +726,7 @@ test('the core needs nothing else', () => {
     'soundtrack',
     'sounds',
     'shapes',
+    'bake',
     'playback',
   ]) {
     const code = readFileSync(new URL(`../dist/${file}.js`, import.meta.url), 'utf8');
@@ -747,7 +755,7 @@ test('a circle is 2r + 1 pixels across and the same on every side', () => {
 test('rings and frames are hollow', () => {
   const round = covered(ring(10, 10, 5, 5, 2));
   assert.ok(round.has('10,5') && round.has('10,6') && !round.has('10,7') && !round.has('10,10'));
-  const square = covered(outline(0, 0, 6, 5));
+  const square = covered(box(0, 0, 6, 5));
   assert.equal(square.size, 6 * 5 - 4 * 3);
 });
 
@@ -795,4 +803,106 @@ test('a prism has a front, a top and a side', () => {
   prism(canvas, { front: '#ff0000', top: '#00ff00', side: '#0000ff' }, 5, 10, 20, 15, 10);
   const rows = pixels(canvas);
   assert.deepEqual([rows[17][15], rows[8][20], rows[17][30]], ['#ff0000', '#00ff00', '#0000ff']);
+});
+
+test('a limb is as thick as its joints, tapers, and has round ends', () => {
+  const filled = covered(limb({ x: 0, y: 0, r: 4 }, { x: 20, y: 0, r: 1 }));
+  const thick = (x: number) => [...filled].filter((p) => p.startsWith(`${x},`)).length;
+  assert.deepEqual([thick(0), thick(20)], [9, 3]);
+  for (let x = 1; x <= 20; x++) assert.ok(thick(x) <= thick(x - 1), `thicker at ${x}`);
+  assert.ok(filled.has('-4,0') && filled.has('21,0') && !filled.has('-5,0') && !filled.has('22,0'));
+  assert.ok(!filled.has('-4,-4'));
+  const dot = covered(limb({ x: 3, y: 3, r: 0 }));
+  assert.deepEqual([...dot], ['3,3']);
+});
+
+test('a curl passes through its joints, on a bend instead of a corner', () => {
+  const joints = [
+    { x: 0, y: 0, r: 1 },
+    { x: 12, y: 0, r: 1 },
+    { x: 12, y: 12, r: 1 },
+  ];
+  const [bent, straight] = [covered(curl(...joints)), covered(limb(...joints))];
+  for (const { x, y } of joints) assert.ok(bent.has(`${x},${y}`), `${x},${y}`);
+  assert.notDeepEqual([...bent].sort(), [...straight].sort());
+});
+
+test('shapes join, overlap and get outlines', () => {
+  const [a, b] = [circle(5, 5, 3), circle(9, 5, 3)];
+  const [inA, inB, both] = [covered(a), covered(b), joined(a, b)];
+  assert.deepEqual([...covered(both)].sort(), [...new Set([...inA, ...inB])].sort());
+  for (let y = both.top; y <= both.bottom; y++)
+    both.row(y).forEach(([from], i, row) => assert.ok(!i || from > row[i - 1][1] + 1, 'runs do not touch'));
+  assert.deepEqual([...covered(overlap(a, b))].sort(), [...inA].filter((p) => inB.has(p)).sort());
+
+  const all = covered(both);
+  const beside = (p: string) => {
+    const [x, y] = p.split(',').map(Number);
+    return [`${x - 1},${y}`, `${x + 1},${y}`, `${x},${y - 1}`, `${x},${y + 1}`];
+  };
+  const around = new Set([...all].flatMap(beside).filter((p) => !all.has(p)));
+  assert.deepEqual([...covered(outline(both))].sort(), [...around].sort());
+  const edge = [...all].filter((p) => beside(p).some((q) => !all.has(q)));
+  assert.deepEqual([...covered(outline(both, { inside: true }))].sort(), edge.sort());
+});
+
+test('limbs are lit along their whole length, and flat shapes get one color', () => {
+  const body = joined(limb({ x: 0, y: 0, r: 5 }, { x: 30, y: 0, r: 5 }), circle(34, -4, 5));
+  const shade = shadeSolid(body, ['#000000', '#888888', '#ffffff'], { x: 0, y: -1 });
+  for (const x of [5, 15, 25]) assert.deepEqual([shade(x, -3), shade(x, 5)], ['#ffffff', '#000000']);
+  const flat = polygon([
+    { x: 0, y: 0 },
+    { x: 9, y: 0 },
+    { x: 9, y: 9 },
+  ]);
+  const colors = [...covered(flat)].map((p) =>
+    shadeSolid(flat, ['#000000', '#ffffff'])(...(p.split(',').map(Number) as [number, number])),
+  );
+  assert.equal(new Set(colors).size, 1);
+});
+
+test('a baked picture is drawn once, and matches drawing it directly', () => {
+  let drawn = 0;
+  const art = (ctx: Ctx) => {
+    drawn++;
+    fill(ctx, '#ff0000', limb({ x: -6, y: -3, r: 3 }, { x: 5, y: -2, r: 1 }));
+    ctx.save();
+    ctx.translate(2, -8);
+    ctx.scale(-2, 2);
+    rect(ctx, '#00ff00', 0, 0, 3, 1);
+    ctx.restore();
+    fill(ctx, dither('#0000ff', '#ffffff'), circle(4, -9, 2));
+  };
+  const picture = bake(art);
+  assert.equal(drawn, 0);
+  const [direct, baked, flipped] = [0, 1, 2].map(() => new PixelCanvas(40, 30));
+  direct.save();
+  direct.translate(20, 20);
+  art(direct);
+  direct.restore();
+  picture.draw(baked, 20.4, 19.6);
+  picture.draw(flipped, 20, 20, { flip: true });
+  assert.equal(drawn, 2);
+  assert.deepEqual(pixels(baked), pixels(direct));
+  const mirrored = pixels(direct).map((row) => row.map((_, x) => row[40 - x] ?? row[row.length - 1]));
+  assert.deepEqual(
+    pixels(flipped).map((row) => row.slice(1)),
+    mirrored.map((row) => row.slice(1)),
+  );
+
+  const flashed = new PixelCanvas(40, 30);
+  picture.draw(flashed, 20, 20, { recolor: () => '#ffffff' });
+  assert.deepEqual([...new Set(pixels(flashed).flat())].sort(), ['#000000', '#ffffff']);
+  assert.equal(
+    covered(picture).size,
+    pixels(flashed)
+      .flat()
+      .filter((color) => color === '#ffffff').length,
+  );
+});
+
+test('an empty picture bakes to nothing', () => {
+  const nothing = bake(() => {});
+  assert.equal(covered(nothing).size + covered(outline(nothing)).size, 0);
+  nothing.draw(new PixelCanvas(4, 4), 0, 0);
 });

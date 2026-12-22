@@ -302,7 +302,7 @@ No font is included. Text is drawn at multiples of 9 pixels, which suits pixel f
 
 ### Examples
 
-[`example`](example) has four longer videos, [a rocket](example/rocket.ts), [a frog](example/frog.ts), [a jungle river](example/jungle.ts) and [a moon landing](example/landing.ts) with more detailed art, and a page that plays them in each framework. The front page explains how it all works, with demos that use no framework:
+[`example`](example) has longer videos, [a rocket](example/rocket.ts), [a frog](example/frog.ts), [a jungle river](example/jungle.ts), [a moon landing](example/landing.ts) with more detailed art, and [two newts](example/newt.ts) with moving joints, and a page that plays them in each framework. The front page explains how it all works, with demos that use no framework:
 
 - React: [`example/react/Video.tsx`](example/react/Video.tsx)
 - Vue: [`example/vue/Video.vue`](example/vue/Video.vue)
@@ -345,6 +345,71 @@ export function draw(ctx: Ctx) {
 `bands(ctx, colors, x, y, w, h)` paints a box in stripes from top to bottom, for a sky that steps from one color to the next. `fill(ctx, dither(a, b), shape)` paints a checkerboard of two colors, which pixel art uses for a color in between.
 
 Each shape is a `Shape`: the rows from `top` to `bottom`, and on each row the runs of pixels it fills. `fill` paints one in a color, or in the colors a `Shade` picks for each pixel, and draws neighbors of the same color as one rectangle. `shadeRound` is the shading `sphere` and `ovoid` use, lit from the top left unless you give another direction. To draw something new, write your own `Shape` or `Shade` and pass it to `fill`.
+
+### Characters with joints
+
+`limb` is a round-ended line that tapers from joint to joint, for legs, necks and bodies, and `curl` is one that bends smoothly, for tails. Move the joints from frame to frame and the character moves. Shapes like these take a while to work out, so `bake` draws each frame once and keeps its pixels:
+
+```ts
+// newt.ts
+import { animation, type Ctx } from 'pixelvid';
+import { bake, circle, curl, fill, joined, limb, outline, overlap, shadeSolid } from 'pixelvid/shapes';
+
+const skin = ['#1d5c63', '#2a8a86', '#3fb8a0', '#8fe6bd'];
+const FRAMES = 12;
+
+/** One frame of a walking newt, facing right, with the ground at y = 0. */
+function newt(ctx: Ctx, frame: number) {
+  const turn = (frame / FRAMES) * Math.PI * 2;
+  const sway = Math.sin(turn) * 2;
+  const leg = (x: number, phase: number) => {
+    const step = Math.sin(turn + phase) * 5;
+    const lift = Math.max(0, Math.cos(turn + phase)) * 3;
+    return limb({ x, y: -8, r: 2.5 }, { x: x + step / 2 - 2, y: -4, r: 1.5 }, { x: x + step, y: -1 - lift, r: 1 });
+  };
+  for (const far of [leg(-9, Math.PI), leg(11, 0)]) fill(ctx, skin[0], far);
+  const tail = curl({ x: -12, y: -9, r: 4 }, { x: -24, y: -6 + sway, r: 3 }, { x: -38, y: -9 - sway, r: 0.5 });
+  const body = joined(
+    tail,
+    limb({ x: -12, y: -9, r: 5 }, { x: 10, y: -10, r: 5 }, { x: 21, y: -13, r: 5 }, { x: 26, y: -12, r: 3 }),
+  );
+  fill(ctx, shadeSolid(body, skin, { x: -0.5, y: -1 }), body);
+  fill(ctx, '#ff9a5c', overlap(limb({ x: -12, y: -4, r: 2 }, { x: 22, y: -7, r: 2 }), body));
+  for (const near of [leg(-12, 0), leg(8, Math.PI)]) fill(ctx, shadeSolid(near, skin), near);
+  fill(ctx, '#0b1a2a', circle(23, -15, 1));
+}
+
+const walk = Array.from({ length: FRAMES }, (_, frame) =>
+  bake((ctx) => {
+    const picture = bake((inner) => newt(inner, frame));
+    fill(ctx, '#0b1a2a', outline(picture));
+    picture.draw(ctx, 0, 0);
+  }),
+);
+
+export default animation({
+  scenes: [
+    {
+      seconds: 4,
+      draw(ctx, t) {
+        const frame = walk[Math.floor(t * 14) % FRAMES];
+        frame.draw(ctx, 40 + t * 30, 70);
+        frame.draw(ctx, 216 - t * 30, 120, {
+          flip: true,
+          recolor: (color) => (color === '#ff9a5c' ? '#ffd84d' : color),
+        });
+      },
+    },
+  ],
+});
+```
+
+- `joined(...shapes)` makes one shape of several, so they share their shading and outline. `overlap(shape, other)` keeps only the part inside the other, for a belly or a stripe.
+- `outline(shape)` is the pixels just outside a shape, and `outline(shape, { inside: true })` the ones just inside its edge.
+- `shadeSolid(shape, colors, light?)` shades an ellipse, a limb, a curl, or a few of them joined.
+- `bake(draw)` keeps anything you can draw, not only shapes. Its `draw(ctx, x, y, { flip, recolor })` puts the picture's 0, 0 at x, y. `flip` mirrors it around that point, and `recolor` swaps its colors. What it returns is also a `Shape`, so `outline` and `overlap` work on it. Use solid colors in it, and bake outside your scenes, not each time one draws.
+
+[`example/newt.ts`](example/newt.ts) takes this further, with a second newt made by recoloring the first.
 
 ## Sound
 

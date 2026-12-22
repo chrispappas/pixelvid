@@ -44,3 +44,14 @@ test('SKILL.md lists every ready-made sound', () => {
   );
   assert.deepEqual(listed.sort(), Object.keys(sounds).sort());
 });
+
+test('the changelog has this version, and a link for everything in brackets', () => {
+  const changelog = read('CHANGELOG.md');
+  const { version } = JSON.parse(read('package.json'));
+  const versions = [...changelog.matchAll(/^## \[([^\]]+)\](?: - \d{4}-\d\d-\d\d)?$/gm)].map(([, name]) => name);
+  assert.deepEqual(versions.slice(0, 2), ['Unreleased', version]);
+  const links = new Map([...changelog.matchAll(/^\[([^\]]+)\]: (\S+)$/gm)].map(([, name, url]) => [name, url]));
+  for (const name of versions) assert.ok(links.has(name), `no link for ${name}`);
+  for (const [, name] of changelog.matchAll(/\(\[(#\d+)\]\)/g)) assert.ok(links.has(name), `no link for ${name}`);
+  assert.ok(links.get('Unreleased')!.endsWith(`/v${version}...HEAD`), 'Unreleased starts at this version');
+});

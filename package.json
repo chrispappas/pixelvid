@@ -27,7 +27,8 @@
   ],
   "files": [
     "dist",
-    "skills"
+    "skills",
+    "CHANGELOG.md"
   ],
   "exports": {
     ".": "./dist/index.js",

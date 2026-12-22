@@ -501,7 +501,7 @@ Pushing a release tag runs it on GitHub and opens a pull request with the new re
 
 ## Work on it
 
-Needs Node 22.18 or newer. `npm test` builds the package, checks its types and runs the tests. [AGENTS.md](AGENTS.md) explains where things are and what to keep true, for people as well as agents. See [PUBLISHING.md](PUBLISHING.md) for releases.
+Needs Node 22.18 or newer. `npm test` builds the package, checks its types and runs the tests. [AGENTS.md](AGENTS.md) explains where things are and what to keep true, for people as well as agents. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version, and [PUBLISHING.md](PUBLISHING.md) for how releases are made.
 
 ## License
 

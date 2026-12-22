@@ -16,7 +16,7 @@
    npm login
    ```
 
-5. See exactly what would be uploaded, without uploading it. Expect only `dist`, `skills`, `package.json`, `README.md` and `LICENSE`:
+5. See exactly what would be uploaded, without uploading it. Expect only `dist`, `skills`, `package.json`, `README.md`, `CHANGELOG.md` and `LICENSE`:
 
    ```bash
    npm publish --dry-run
@@ -55,6 +55,10 @@
    ```
 
    Use `patch` for fixes and `minor` for new features. While the version starts with 0, also use `minor` for changes that break existing code.
+
+   Then update `CHANGELOG.md`. Check that nothing merged since the last release is missing, and:
+   - under `## [Unreleased]`, add a heading with the new version and today's date, such as `## [0.8.0] - 2027-01-15`, so that everything that was unreleased is now below it
+   - at the bottom, add a link that compares the new version with the one before, and make `[Unreleased]` compare from the new version
 
 2. Commit it and open a pull request, then merge that once CI passes:
 

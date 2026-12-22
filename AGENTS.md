@@ -49,9 +49,21 @@ Pixel-art videos drawn and scored by code. This file is for working on the packa
 
 ## When you change something
 
+- Anything a user of the package would notice: add it to `CHANGELOG.md` under `Unreleased`, in the same pull request. See below.
 - Public API: update `README.md`, `skills/pixelvid/SKILL.md` and the examples.
 - Sounds: update the list in `SKILL.md`. A test checks it.
 - `src/canvas.ts`, or the size of scripts: `example/index.html` quotes the canvas's line count and the gzipped sizes.
 - Anything that can be seen: look at it in a browser with `npm run example`.
+
+### The changelog
+
+`CHANGELOG.md` is for people who use the package, and is published with it. Keep it up to date with every change, not at release time.
+
+- Add a line for new, changed, deprecated, removed or fixed behavior, and for guides in the README. Leave out what users never see: refactoring, tests, CI, benchmark results, dev dependencies and the demo site.
+- Put it under `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed` or `Security`. Say what someone can do now or has to do differently, not how the code changed.
+- Start changes that break existing code with **Breaking:**, and say how to keep the old behavior or what to write instead.
+- End with the pull request's number as a link, such as `([#26])`, and add its address at the bottom of the file. The number isn't known until the pull request is open, so add it in a second commit.
+- Don't rewrite released versions, except to fix a mistake.
+- Raising the version moves what's under `Unreleased` to a heading for that version. `PUBLISHING.md` has the steps, and a test fails if the version in `package.json` has no heading.
 
 Pushing to `main` publishes the demo site. Releases are manual, with the version raised through a pull request, and described in `PUBLISHING.md`. Never publish to npm, raise the version or push unless the person you're working for asks.

@@ -12,7 +12,7 @@ While the version starts with 0, a new minor version (0.6 to 0.7) can break exis
 - `joined`, `overlap` and `outline` in `pixelvid/shapes`, which make new shapes out of others, and `shadeSolid`, which shades ellipses, limbs and curls. ([#30])
 - `bake` in `pixelvid/shapes` draws a picture once and keeps its pixels, to draw again flipped or in other colors. ([#30])
 - An optional `facing` on `Shape`: which way its surface faces at each pixel, for shading. ([#30])
-- This changelog, which is also in the npm package.
+- This changelog, which is also in the npm package. ([#31])
 
 ## [0.7.0] - 2026-12-20
 
@@ -103,3 +103,4 @@ The first release.
 [#23]: https://github.com/chrispappas/pixelvid/pull/23
 [#26]: https://github.com/chrispappas/pixelvid/pull/26
 [#30]: https://github.com/chrispappas/pixelvid/pull/30
+[#31]: https://github.com/chrispappas/pixelvid/pull/31

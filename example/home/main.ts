@@ -3,6 +3,7 @@ import { createApp } from 'vue';
 import thumbnail from '../frog.ts?thumbnail';
 import jungle from '../jungle.ts?thumbnail';
 import landing from '../landing.ts?thumbnail';
+import newt from '../newt.ts?thumbnail';
 import Carousel from './Carousel.vue';
 import { drawLogo } from './logo.ts';
 import stars from '../bench/videos/parallax-stars.ts?thumbnail';
@@ -36,6 +37,12 @@ createApp(Carousel, {
       blurb: 'A rocket lands, a ramp rolls out and an astronaut plants a flag, with stars drifting at three speeds.',
       thumbnail: landing,
       load: () => import('../landing.ts'),
+    },
+    {
+      title: 'A walk by the pond',
+      blurb: 'Two newts made of limbs and curls. Each frame is worked out from their joints once, then kept.',
+      thumbnail: newt,
+      load: () => import('../newt.ts'),
     },
   ],
 }).mount('#video');

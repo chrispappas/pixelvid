@@ -126,6 +126,9 @@ Scenes cut from one to the next. `transition` on the animation changes that for 
 - Shaded, with colors from darkest to lightest: `sphere(ctx, colors, cx, cy, r)`, `ovoid(ctx, colors, cx, cy, rx, ry)`, and `prism(ctx, { front, top, side }, x, y, w, h, depth)` for a box. Light comes from the top left. Pass `{ x, y }` as the last argument to move it.
 - `bands(ctx, colors, x, y, w, h)` paints stripes from top to bottom, for a stepped sky. `fill(ctx, dither(a, b), shape)` is a checkerboard of two colors, for a color between them.
 - A new shape is `{ top, bottom, row(y) }`, where `row` returns the `[from, to]` runs it fills on that row, both ends filled.
+- Characters with joints: `limb(...joints)` is a tapering, round-ended line for legs and bodies, and `curl(...joints)` bends smoothly for tails. Joints are `{ x, y, r }`. Work the joints out from the frame number, with the ground at y = 0.
+- `joined(...shapes)` is several shapes as one, `overlap(shape, other)` the part of one inside another, and `outline(shape)` the pixels just outside it (`{ inside: true }`: just inside its edge). `shadeSolid(shape, colors, light?)` shades ellipses, limbs and curls, joined or not.
+- `bake(draw)` draws once and keeps the pixels. Make one for each frame **outside** the scenes, such as `const walk = [0, 1, 2, 3].map((i) => bake((ctx) => newt(ctx, i)))`, then in a scene `walk[Math.floor(t * 8) % 4].draw(ctx, x, y, { flip, recolor })`. Solid colors only. Shading or outlining limbs every frame without it is slow.
 
 ## Motion
 

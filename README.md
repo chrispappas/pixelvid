@@ -302,7 +302,7 @@ No font is included. Text is drawn at multiples of 9 pixels, which suits pixel f
 
 ### Examples
 
-[`example`](example) has longer videos, [a rocket](example/rocket.ts), [a frog](example/frog.ts), [a jungle river](example/jungle.ts), [a moon landing](example/landing.ts) with more detailed art, and [two newts](example/newt.ts) with moving joints, and a page that plays them in each framework. The front page explains how it all works, with demos that use no framework:
+[`example`](example) has longer videos, [a rocket](example/rocket.ts), [a frog](example/frog.ts), [a jungle river](example/jungle.ts), [a moon landing](example/landing.ts) with more detailed art, [two newts](example/newt.ts) with moving joints, and [a penguin on a sled](example/sled.ts) in the snow. There is also a page that plays them in each framework. The front page explains how it all works, with demos that use no framework:
 
 - React: [`example/react/Video.tsx`](example/react/Video.tsx)
 - Vue: [`example/vue/Video.vue`](example/vue/Video.vue)
@@ -410,6 +410,47 @@ export default animation({
 - `bake(draw)` keeps anything you can draw, not only shapes. Its `draw(ctx, x, y, { flip, recolor })` puts the picture's 0, 0 at x, y. `flip` mirrors it around that point, and `recolor` swaps its colors. What it returns is also a `Shape`, so `outline` and `overlap` work on it. Use solid colors in it, and bake outside your scenes, not each time one draws.
 
 [`example/newt.ts`](example/newt.ts) takes this further, with a second newt made by recoloring the first.
+
+## Motion and particles
+
+`pixelvid/motion` moves things from place to place, and `pixelvid/particles` draws lots of small ones:
+
+```ts
+// comet.ts
+import { animation, HEIGHT, rect, WIDTH } from 'pixelvid';
+import { follow } from 'pixelvid/motion';
+import { dust, emit, fall, snow, sparks } from 'pixelvid/particles';
+
+const HIT = 1.5;
+const path = [
+  { at: 0, x: 20, y: 40 },
+  { at: HIT, x: 170, y: 120, ease: 'in' as const },
+];
+
+export default animation({
+  scenes: [
+    {
+      seconds: 4,
+      draw(ctx, t) {
+        rect(ctx, '#141a3c', 0, 0, WIDTH, HEIGHT);
+        fall(ctx, { ...snow, wind: 12 }, t);
+        // A trail: each particle starts from where the comet was at the time.
+        emit(ctx, { ...sparks, count: undefined, rate: 60, over: HIT }, (at) => follow(path, at), t);
+        emit(ctx, { ...dust, ground: 120 }, { x: 170, y: 120 }, t - HIT);
+        const { x, y } = follow(path, t);
+        if (t < HIT) rect(ctx, '#ffffff', x - 2, y - 2, 4, 4);
+      },
+    },
+  ],
+});
+```
+
+- `follow(keys, t)` works on any numbers in the keys. `ease` is how to get to that key: `linear` (the default), `in`, `out`, `both`, `back`, `elastic`, `bounce`, or a function of your own. The same ones are in `easings`.
+- `frameAt(frames, t, perSecond)` picks a sprite's frame, and `wrap(n, size)` brings what leaves one side back on the other.
+- `emit(ctx, emitter, from, t)` draws particles, `t` seconds after they start. `smoke`, `sparks`, `dust` and `confetti` are plain objects, so copy one to change it, or write your own.
+- `fall(ctx, weather, t)` draws `snow` or `rain` that never stops, or `embers` or `bubbles` that rise. A `speed` below 0 is what makes them go up. On a screen of another size, pass its `width` and `height`.
+
+Nothing is remembered between frames, so jumping to any moment shows the right picture. [`example/sled.ts`](example/sled.ts) uses all of it.
 
 ## Sound
 

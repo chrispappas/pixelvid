@@ -28,6 +28,8 @@ import {
 } from 'pixelvid';
 import { PixelCanvas } from 'pixelvid/canvas';
 import { preview } from 'pixelvid/preview';
+import { easings, follow, frameAt, wrap } from 'pixelvid/motion';
+import { bubbles, confetti, embers, emit, fall, rain, smoke, snow, type Particle } from 'pixelvid/particles';
 import * as sounds from 'pixelvid/sounds';
 import {
   bake,
@@ -785,6 +787,8 @@ test('the core needs nothing else', () => {
     'sounds',
     'shapes',
     'bake',
+    'motion',
+    'particles',
     'playback',
   ]) {
     const code = readFileSync(new URL(`../dist/${file}.js`, import.meta.url), 'utf8');
@@ -982,4 +986,120 @@ test('an empty picture bakes to nothing', () => {
   const nothing = bake(() => {});
   assert.equal(covered(nothing).size + covered(outline(nothing)).size, 0);
   nothing.draw(new PixelCanvas(4, 4), 0, 0);
+});
+
+test('every easing starts at 0 and ends at 1', () => {
+  for (const [name, ease] of Object.entries(easings))
+    for (const end of [0, 1]) assert.ok(Math.abs(ease(end) - end) < 1e-9, `${name} at ${end}`);
+  assert.ok(easings.back(0.6) > 1 && easings.elastic(0.15) > 1);
+  for (let p = 0; p <= 1; p += 0.01) assert.ok(easings.bounce(p) >= 0 && easings.bounce(p) <= 1);
+});
+
+test('follow goes from key to key, and waits at both ends', () => {
+  const keys = [
+    { at: 1, x: 10, y: 0 },
+    { at: 3, x: 30, y: 8 },
+    { at: 3, x: 100, y: 8 },
+    { at: 5, x: 200, y: 0, ease: 'in' as const },
+  ];
+  assert.deepEqual(follow(keys, 0), { x: 10, y: 0 });
+  assert.deepEqual(follow(keys, 2), { x: 20, y: 4 });
+  assert.deepEqual(follow(keys, 3), { x: 100, y: 8 }, 'two keys at the same time are a jump');
+  assert.deepEqual(follow(keys, 4), { x: 125, y: 6 });
+  assert.deepEqual(follow(keys, 9), { x: 200, y: 0 });
+  assert.deepEqual(follow([{ at: 0, x: 5 }], 3), { x: 5 });
+  const custom = [
+    { at: 0, x: 0 },
+    { at: 1, x: 10, ease: (p: number) => p ** 3 },
+  ];
+  assert.equal(follow(custom, 0.5).x, 1.25);
+  assert.throws(() => follow([], 0), /no keys/);
+  assert.throws(() => follow([...keys].reverse(), 0), /in order of time/);
+});
+
+test('wrap starts over on both sides, and frameAt loops or stays on the last picture', () => {
+  assert.deepEqual([wrap(12, 10), wrap(-1, 10), wrap(10, 10)], [2, 9, 0]);
+  const frames = ['a', 'b', 'c'];
+  assert.deepEqual(
+    [-0.1, 0, 0.5, 1.6].map((t) => frameAt(frames, t, 2)),
+    ['c', 'a', 'b', 'a'],
+  );
+  assert.deepEqual(
+    [-1, 0.5, 9].map((t) => frameAt(frames, t, 2, { loop: false })),
+    ['a', 'b', 'c'],
+  );
+});
+
+test('particles start, age and end, and a stream never runs out', () => {
+  const ctx = new PixelCanvas(1, 1);
+  const at = (emitter: Parameters<typeof emit>[1], t: number, from: Parameters<typeof emit>[2] = { x: 0, y: 0 }) => {
+    const seen: Particle[] = [];
+    emit(ctx, { ...emitter, draw: (_, particle) => seen.push(particle) }, from, t);
+    return seen;
+  };
+  const burst = { colors: ['#ffffff', '#888888'], life: 1, count: 20, speed: 50 };
+  assert.equal(at(burst, -0.1).length, 0);
+  assert.equal(at(burst, 0).length, 20);
+  assert.equal(at(burst, 1).length, 0);
+  assert.ok(at(burst, 0.4).every(({ x, y, color }) => Math.abs(x) < 1e-9 && y === -20 && color === '#ffffff'));
+  assert.ok(at(burst, 0.6).every(({ age, color }) => age === 0.6 && color === '#888888'));
+  assert.ok(at({ ...burst, over: 2 }, 0.5).length < 15);
+
+  const stream = { colors: ['#ffffff'], life: [0.5, 1] as [number, number], rate: 40 };
+  for (const t of [5, 5000]) assert.ok(at(stream, t).length > 20 && at(stream, t).length < 40, `at ${t}`);
+  assert.equal(at({ ...stream, over: 2 }, 3.1).length, 0);
+  // The ones that are skipped as too old really are gone: every one started at most a lifetime ago.
+  assert.deepEqual(
+    at(stream, 7.3).map(({ index }) => index),
+    at({ ...stream, over: 7.3 }, 7.3).map(({ index }) => index),
+  );
+
+  // Each stays where the emitter was when it started.
+  for (const { x, age } of at({ colors: ['#ffffff'], life: 1, rate: 10 }, 3, (t) => ({ x: t * 100, y: 0 })))
+    assert.ok(Math.abs(x - (3 - age) * 100) < 1e-6);
+
+  const landed = at({ ...confetti, life: 9, ground: 10 }, 8);
+  assert.ok(landed.length === confetti.count && landed.every(({ y }) => y === 10));
+  assert.deepEqual(
+    landed,
+    at({ ...confetti, life: 9, ground: 10 }, 8.5).map((p, i) => ({ ...p, age: landed[i].age })),
+  );
+});
+
+test('weather stays in its box, and particles draw the same frame in any order', () => {
+  const draw = (t: number) => {
+    const canvas = new PixelCanvas(60, 50);
+    for (const weather of [snow, rain, { ...rain, wind: 0 }, embers, bubbles])
+      fall(canvas, { ...weather, x: 10, y: 5, width: 40, height: 30 }, t);
+    return pixels(canvas);
+  };
+  const times = [0, 0.3, 2, 77];
+  const frames = times.map(draw);
+  assert.deepEqual([...times].reverse().map(draw).reverse(), frames);
+  for (const frame of frames) {
+    const painted = frame.flatMap((row, y) => row.flatMap((color, x) => (color === '#000000' ? [] : [{ x, y }])));
+    assert.ok(painted.length > 100);
+    assert.ok(painted.every(({ x, y }) => x >= 10 && x < 50 && y >= 5 && y < 35));
+  }
+  const puffs = new PixelCanvas(60, 50);
+  emit(puffs, smoke, { x: 30, y: 45 }, 10);
+  assert.ok(new Set(pixels(puffs).flat()).size > 3);
+});
+
+test('weather with a speed below 0 goes up, and keeps coming', () => {
+  const rows = (t: number, wind = 0, length?: number) => {
+    const canvas = new PixelCanvas(40, 30);
+    fall(canvas, { colors: ['#ffffff'], count: 1, speed: -10, wind, length, width: 40, height: 30 }, t);
+    return pixels(canvas).flatMap((row, y) => row.flatMap((color, x) => (color === '#ffffff' ? [{ x, y }] : [])));
+  };
+  const heights = Array.from({ length: 63 }, (_, i) => rows(i / 10)[0]?.y);
+  // Each step is up by at most a pixel, until it leaves the top and comes back at the bottom.
+  heights.slice(1).forEach((y, i) => {
+    const before = heights[i];
+    if (y !== undefined && before !== undefined) assert.ok(y === before || y === before - 1, `${before} to ${y}`);
+  });
+  assert.ok(heights.includes(0) && heights.includes(29));
+  // Going up and to the right, a streak leans like a slash.
+  const streak = [1, 2, 3].map((t) => rows(t, 20, 6)).find((found) => found.length === 6 && found[0].x > found[5].x);
+  assert.ok(streak);
 });

@@ -134,8 +134,20 @@ Scenes cut from one to the next. `transition` on the animation changes that for 
 
 - `clamp(n, min = 0, max = 1)`, `ease(t, start, seconds)` from 0 to 1 slowing down at the end, `noise(n)` from 0 to 1 and always the same for the same n.
 - Something that happens at `T`: `clamp((t - T) / seconds)`. Back and forth: `Math.sin(t * speed)`. Hop: `Math.abs(Math.sin(t * speed))`. Thrown: `y - age * 110 + age * age * 120`.
-- Two-pose sprite: `poses[Math.floor(t * 5) % 2]`.
-- Many of something: loop over `i`, and use `noise(i)`, `noise(i + 100)` and so on for each one's position, speed and delay.
+- Two-pose sprite: `frameAt(poses, t, 5)`, from `pixelvid/motion`, changes 5 times a second. `{ loop: false }` stays on the last one.
+- Along a path: `follow(keys, t)` from `pixelvid/motion`, with keys like `[{ at: 0, x: 10, y: 90 }, { at: 2, x: 80, y: 90, ease: 'both' }]`. It gives back every number but `at`. `ease` is how it gets to that key: `linear` (the default), `in`, `out`, `both`, `back`, `elastic`, `bounce`, or your own function. In keys kept in a variable, write `'both' as const`. For a jump, give x and y their own keys, with y going up on `'out'` and down on `'in'`.
+- `easings.bounce(clamp((t - T) / seconds))` uses one by itself. `wrap(n, size)` brings something that leaves one side back on the other.
+- Many of something: use [particles](#particles) if they fit. Otherwise loop over `i`, and use `noise(i)`, `noise(i + 100)` and so on for each one's position, speed and delay.
+
+## Particles
+
+From `pixelvid/particles`. Use these instead of writing your own loops:
+
+- `emit(ctx, sparks, { x, y }, t - HIT)` draws a burst that starts at `HIT`. Ready-made: `smoke` (keeps coming), `sparks`, `dust` and `confetti`. Change one by copying it: `{ ...smoke, wind: 12, colors: ['#ffffff'] }`.
+- The time counts from when it starts, and before 0 there is nothing. For smoke that has been rising for a while, pass `t + 10`.
+- For a trail, pass a function of time in place of the point: `emit(ctx, trail, (at) => follow(path, at), t)`.
+- An emitter needs `colors` (gone through with age, or one each with `mixed: true`), `life` in seconds, and either `count` (a burst, or spread `over` some seconds) or `rate` a second (endless, or for `over` seconds). To turn a burst into a stream, set `count: undefined, rate: 20`. Optional: `angle` (0 is right, 90 is up), `spread` (360 is every way), `speed`, `drag`, `gravity`, `wind`, `sway`, `size` (a list grows and shrinks), `width` and `height` of the area they start in, `ground` (the y they land on), `seed`, and `draw(ctx, { x, y, age, index, color, size })` to draw a sprite for each. `life` and `speed` can be `[least, most]`.
+- `fall(ctx, snow, t)` draws weather that is already falling. Ready-made: `snow`, `rain`, and `embers` and `bubbles`, which rise. Change `count`, `speed`, `wind`, `size`, `colors`, `hollow` (rings, for bubbles) and, for rain, `length`. A `speed` below 0 goes up: `speed: [-10, -28]`. On a screen that isn't 256x144, pass its `width` and `height`. For depth, draw some before the characters and some after, with another `seed`.
 
 ## Sound
 

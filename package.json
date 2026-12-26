@@ -34,6 +34,8 @@
     ".": "./dist/index.js",
     "./sounds": "./dist/sounds.js",
     "./shapes": "./dist/shapes.js",
+    "./motion": "./dist/motion.js",
+    "./particles": "./dist/particles.js",
     "./react": "./dist/react.js",
     "./vue": "./dist/vue.js",
     "./player.css": "./dist/player.css",

@@ -6,6 +6,11 @@ While the version starts with 0, a new minor version (0.6 to 0.7) can break exis
 
 ## [Unreleased]
 
+### Added
+
+- `pixelvid/motion`: `follow` moves things along a list of keys, with `easings` such as `bounce` and `elastic`. `wrap` brings things back on the other side, and `frameAt` picks the frame of a sprite.
+- `pixelvid/particles`: `emit` draws bursts, streams and trails of particles, with `smoke`, `sparks`, `dust` and `confetti` ready-made. `fall` draws weather, with `snow` and `rain`, and things that rise, with `embers` and `bubbles`.
+
 ## [0.8.1] - 2026-12-25
 
 ### Changed

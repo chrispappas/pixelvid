@@ -8,16 +8,16 @@ While the version starts with 0, a new minor version (0.6 to 0.7) can break exis
 
 ### Changed
 
-- `limb` and `curl` draw many times faster, most of all long ones, with the same pixels. Shading and outlining them is faster too.
-- `preview` takes less time.
+- `limb` and `curl` draw many times faster, most of all long ones, with the same pixels. Shading and outlining them is faster too. ([#35])
+- `preview` takes less time. ([#35])
 
 ### Fixed
 
-- `PixelCanvas.restore` brings back `fillStyle`, like a real canvas. Pictures made in Node could have different colors from the player.
+- `PixelCanvas.restore` brings back `fillStyle`, like a real canvas. Pictures made in Node could have different colors from the player. ([#35])
 
 ### Security
 
-- The `thumbnails` Vite plugin only runs files that your own code imports with `?thumbnail`. Before, anyone who could reach the dev server, including other websites open in your browser, could make it run any script on your computer whose path they knew. Built sites were not affected.
+- The `thumbnails` Vite plugin only runs files that your own code imports with `?thumbnail`. Before, anyone who could reach the dev server, including other websites open in your browser, could make it run any script on your computer whose path they knew. Built sites were not affected. ([#35])
 
 ## [0.8.0] - 2026-12-25
 
@@ -120,3 +120,4 @@ The first release.
 [#26]: https://github.com/chrispappas/pixelvid/pull/26
 [#30]: https://github.com/chrispappas/pixelvid/pull/30
 [#31]: https://github.com/chrispappas/pixelvid/pull/31
+[#35]: https://github.com/chrispappas/pixelvid/pull/35

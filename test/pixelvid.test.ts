@@ -12,6 +12,7 @@ import {
   drawThumbnail,
   ease,
   every,
+  HEIGHT,
   noise,
   Painter,
   rect,
@@ -19,11 +20,12 @@ import {
   soundEvents,
   sprite,
   stack,
+  Synth,
+  WIDTH,
   WIPE_SECONDS,
   type Animation,
   type Ctx,
   type Scene,
-  type Synth,
   type Transition,
 } from 'pixelvid';
 import { PixelCanvas } from 'pixelvid/canvas';
@@ -1102,4 +1104,61 @@ test('weather with a speed below 0 goes up, and keeps coming', () => {
   // Going up and to the right, a streak leans like a slash.
   const streak = [1, 2, 3].map((t) => rows(t, 20, 6)).find((found) => found.length === 6 && found[0].x > found[5].x);
   assert.ok(streak);
+});
+
+test('preview warns about fast flashing, but not slow, small or faint flashes', () => {
+  const strobe = (perSecond: number, color = '#ffffff', wide = WIDTH) =>
+    preview(
+      animation({
+        scenes: [
+          scene(1),
+          scene(3, {
+            draw(ctx, t) {
+              rect(ctx, '#000000', 0, 0, WIDTH, HEIGHT);
+              if (Math.floor(t * perSecond * 2) % 2) rect(ctx, color, 0, 0, wide, HEIGHT);
+            },
+          }),
+        ],
+      }),
+      { times: [0] },
+    ).problems.filter((problem) => /seizures/.test(problem));
+  for (const fast of [4, 10, 15, 25]) {
+    assert.equal(strobe(fast).length, 1, `${fast} a second`);
+    assert.match(strobe(fast)[0], /^Scene 2/);
+  }
+  assert.deepEqual([strobe(1), strobe(2.5), strobe(10, '#202020'), strobe(10, '#ffffff', 50)].flat(), []);
+});
+
+test('playback cuts between scenes for people who asked for less motion, but keeps fades', () => {
+  const video = animation({
+    transition: 'push',
+    scenes: [scene(1), scene(1, { caption: 'Hi' }), scene(1, { transition: 'fade', caption: 'Hi' })],
+  });
+  const audio = { currentTime: 0, state: 'suspended', resume() {} } as unknown as AudioContext;
+  const shownAt = (time: number) => {
+    const playback = new Playback(video, audio, true);
+    playback.state = { ...playback.state, time };
+    return playback.text.lines[0]?.shown;
+  };
+  const global = globalThis as { matchMedia?: unknown };
+  assert.equal(shownAt(1.2), '');
+  global.matchMedia = () => ({ matches: true });
+  try {
+    assert.equal(shownAt(1.2), 'Hi', 'typing starts at once after a cut');
+    assert.equal(shownAt(2.2), '', 'and still waits for a fade');
+  } finally {
+    delete global.matchMedia;
+  }
+});
+
+test('the noise in sounds is made once for each audio context', () => {
+  let made = 0;
+  const context = () =>
+    ({
+      sampleRate: 8,
+      createBuffer: () => (made++, { getChannelData: () => new Float32Array(16) }),
+    }) as unknown as BaseAudioContext;
+  const ctx = context();
+  for (const on of [ctx, ctx, context()]) new Synth(on, {} as AudioNode);
+  assert.equal(made, 2);
 });

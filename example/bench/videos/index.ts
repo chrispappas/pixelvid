@@ -54,4 +54,11 @@ export const videos: BenchVideo[] = [
       '4 scenes with transitions, captions, music, dense sound cues, plasma, a 400-sprite swarm and 24 labels.',
     load: () => import('./kitchen-sink.ts'),
   },
+  {
+    id: 'shaded-limbs',
+    name: 'Shaded limbs',
+    level: 7,
+    description: 'Six creatures made of limbs, shaded and outlined again on every frame.',
+    load: () => import('./shaded-limbs.ts'),
+  },
 ];

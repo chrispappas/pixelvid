@@ -113,7 +113,7 @@ export default animation({
 Scenes cut from one to the next. `transition` on the animation changes that for every scene but the first, and on a scene it changes how that scene opens. Stay with cuts, or one other kind, unless a change of place, time or mood calls for more.
 
 - By name: `'cut'`, `'fade'` (out to `ink`, then in), `'iris'` (a circle closes, then opens), `'blocks'`, `'wipe'` (uncovers the next scene over the last) or `'push'` (slides the last scene out).
-- With options: `{ type: 'fade' | 'iris' | 'blocks', seconds?, color? }`, `{ type: 'wipe', seconds?, from? }` or `{ type: 'push', seconds?, from? }`. `from` is `left`, `right` (the default), `top` or `bottom`, or for a wipe also `topleft`, `topright`, `bottomleft` or `bottomright`. A flash is `{ type: 'fade', color: '#ffffff', seconds: 0.3 }`.
+- With options: `{ type: 'fade' | 'iris' | 'blocks', seconds?, color? }`, `{ type: 'wipe', seconds?, from? }` or `{ type: 'push', seconds?, from? }`. `from` is `left`, `right` (the default), `top` or `bottom`, or for a wipe also `topleft`, `topright`, `bottomleft` or `bottomright`. A flash is `{ type: 'fade', color: '#ffffff', seconds: 0.3 }`. Never flash a quarter of the screen or more over 3 times in a second: it can cause seizures.
 - A fade or an iris lasts 0.8 seconds: the last 0.4 of one scene and the first 0.4 of the next. The rest last 0.4 (`WIPE_SECONDS`), at the start of the next scene, with the last scene still on its final frame. None of them change the length of the video.
 - Labels and typing wait until the scene has opened, so start important action and give captions time after that. Don't put anything vital at the end of a scene before a fade or an iris.
 
@@ -215,7 +215,7 @@ writeFileSync('preview.png', png);
 console.log(problems.join('\n') || 'No problems found');
 ```
 
-1. Run `node preview.ts` and fix anything it lists: text that doesn't fit, sounds outside their scene, frames that aren't always the same, and enlarging or moving by part of a pixel.
+1. Run `node preview.ts` and fix anything it lists: text that doesn't fit, sounds outside their scene, frames that aren't always the same, fast flashing, and enlarging or moving by part of a pixel.
 2. Open `preview.png`. It shows 12 moments spread over the video, left to right and top to bottom.
 3. Look closer at anything that moves by passing times in seconds from the start of the video, such as `node preview.ts 5 5.1 5.2 5.3 5.5 6`.
 4. Delete `preview.ts` and `preview.png`, unless they were asked for.

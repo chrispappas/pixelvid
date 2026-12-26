@@ -254,6 +254,12 @@ async function play() {
 
 The player starts right away. To remember whether someone muted it, use `defaultMuted` and `onMutedChange` in React, or `default-muted` and `@muted-change` in Vue. To do something when it plays to the end, such as starting the next video, use `onEnded` in React or `@ended` in Vue. To save power on fast screens, `maxFps={60}` in React or `:max-fps="60"` in Vue limits how many pictures are drawn a second. To switch to another animation, give the player a new `key`.
 
+For people who have asked their device for less motion, the player cuts between scenes instead of wiping, pushing or closing a circle. Fades stay. Everything inside a scene still moves, so if a video starts by itself or repeats, check `matchMedia('(prefers-reduced-motion: reduce)')` and show its thumbnail instead.
+
+### Only play videos you trust
+
+A video is code. Playing one, or drawing its thumbnail or preview, runs it with everything your page or your build can reach. Treat a video from someone else, or one an AI wrote, like any other code you'd add to your project: read it first. If your site plays videos that its visitors make, run them in a sandboxed `<iframe>` on another origin, so they can't touch the page, and stop the ones that never finish drawing.
+
 ### In a game
 
 A few more props suit a title screen or a cutscene. In Vue, write them in kebab case, such as `unmute-on-gesture`.
@@ -544,7 +550,7 @@ The package comes with a guide for coding agents, [`skills/pixelvid/SKILL.md`](s
 
 ## Benchmarks
 
-[The benchmark page](https://chrispappas.github.io/pixelvid/bench/) plays six videos that get harder for the engine, from one label up to a rectangle for every pixel. For each one it shows:
+[The benchmark page](https://chrispappas.github.io/pixelvid/bench/) plays seven videos that get harder for the engine, from one label up to a rectangle for every pixel and shapes shaded on every frame. For each one it shows:
 
 - a live frame-rate meter
 - the frame rate and slowest 5% of draw times

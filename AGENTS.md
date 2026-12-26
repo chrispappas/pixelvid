@@ -19,6 +19,7 @@ Pixel-art videos drawn and scored by code. This file is for working on the packa
 | `src/synth.ts`, `src/soundtrack.ts`, `src/sounds.ts`             | The two instruments; music and timing; ready-made effects                                                                                   |
 | `src/shapes.ts`                                                  | Circles, polygons, lines, limbs and shaded solids, all built from `rect`                                                                    |
 | `src/bake.ts`                                                    | Pictures drawn once and kept as runs of color. Exported from `pixelvid/shapes`                                                              |
+| `src/turn.ts`                                                    | Turns pixel art to any angle, for `sprite` and `bake`. Not exported                                                                         |
 | `src/motion.ts`, `src/particles.ts`                              | Keys, easings and frames; bursts, streams and weather, worked out from the time alone                                                       |
 | `src/light.ts`, `src/scenery.ts`                                 | Glows, beams, darkness and dithered color; land, trees, skies and water, all scrolling                                                      |
 | `src/export.ts`, `src/mp4.ts`                                    | Saves a video in the browser; the MP4 file format, tested in `test/mp4.test.ts`                                                             |
@@ -55,7 +56,7 @@ Pixel-art videos drawn and scored by code. This file is for working on the packa
 
 - Anything a user of the package would notice: add it to `CHANGELOG.md` under `Unreleased`, in the same pull request. See below.
 - Public API: update `README.md`, `skills/pixelvid/SKILL.md` and the examples.
-- Anything new that draws, or that could slow drawing down: add a video to `example/bench/videos` that uses it heavily, in the same pull request, and run it with `npm run bench -- --only its-id --out .bench/new.json`. The runner notices when the earlier release can't play it.
+- Anything new that draws, or that could slow drawing down: add a video to `example/bench/videos` that uses it heavily, in the same pull request, and run it with `npm run bench -- --only its-id --out .bench/new.json`. The runner notices when the earlier release doesn't have something it imports. For a new option, set `since` to the next version.
 - Sounds: update the list in `SKILL.md`. A test checks it.
 - `src/canvas.ts`, or the size of scripts: `example/index.html` quotes the canvas's line count and the gzipped sizes.
 - Anything that can be seen: look at it in a browser with `npm run example`.

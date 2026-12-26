@@ -51,7 +51,7 @@ export type Emitter = {
   ground?: number;
   /** Any number. Another one gives another pattern. */
   seed?: number;
-  /** Draws each one, such as a sprite, instead of a dot. */
+  /** Draws each one, such as a sprite, instead of a dot. Add `turn: age * 360 + index * 50` for ones that tumble. */
   draw?: (ctx: Ctx, particle: Particle) => void;
 };
 

@@ -100,7 +100,7 @@ export default animation({
 
 - The screen is 256x144 unless you pass `width` and `height`. `WIDTH` and `HEIGHT` are only those defaults. 0, 0 is the top left.
 - Write a sprite one row per line, so it looks like the picture, and put `// prettier-ignore` on the line above it. Otherwise formatters squash it onto one line. Frames of a sprite get the same treatment, with each frame split into rows.
-- `rect(ctx, color, x, y, w, h)` is placed by its top left corner. `sprite(ctx, rows, colors, x, y)` is placed by its **middle**. With an odd number of columns, the middle one starts at x. Its last argument takes `{ scale, flip, anchor }`: `scale: 3` draws each pixel 3x3, `flip: true` mirrors it so one sprite faces both ways, and `anchor: 'topleft'` or `'feet'` (the middle of the bottom edge) places it by another point.
+- `rect(ctx, color, x, y, w, h)` is placed by its top left corner. `sprite(ctx, rows, colors, x, y)` is placed by its **middle**. With an odd number of columns, the middle one starts at x. Its last argument takes `{ scale, flip, turn, anchor }`: `scale: 3` draws each pixel 3x3, `flip: true` mirrors it so one sprite faces both ways, and `anchor: 'topleft'` or `'feet'` (the middle of the bottom edge) places it by another point. `turn` is [below](#motion).
 - For detailed sprites, import a PNG: `import walk from './walk.png?frame=32x32&sprite'`, then `sprite(ctx, frameAt(walk.frames, t, 8), walk.colors, x, y)`. Without `frame=32x32&`, use `ship.art` and `ship.colors`. It needs `sprites()` from `pixelvid/vite` in the Vite plugins, and `pixelvid/sprite` in `types` in `tsconfig.json`. Run the preview with `node --import pixelvid/register preview.ts`. PNG only, saved at one pixel for each pixel of the art.
 - `stack(...sprites)` lays sprites over one another by their top left corners, later ones on top, with `.` letting lower ones show through. Build a character from a body and swappable legs this way.
 - A caption covers the **top 34 pixels**, so keep action below y = 34. Leave `caption` out for a title scene.
@@ -129,7 +129,7 @@ Scenes cut from one to the next. `transition` on the animation changes that for 
 - A new shape is `{ top, bottom, row(y) }`, where `row` returns the `[from, to]` runs it fills on that row, both ends filled.
 - Characters with joints: `limb(...joints)` is a tapering, round-ended line for legs and bodies, and `curl(...joints)` bends smoothly for tails. Joints are `{ x, y, r }`. Work the joints out from the frame number, with the ground at y = 0.
 - `joined(...shapes)` is several shapes as one, `overlap(shape, other)` the part of one inside another, and `outline(shape)` the pixels just outside it (`{ inside: true }`: just inside its edge). `shadeSolid(shape, colors, light?)` shades ellipses, limbs and curls, joined or not.
-- `bake(draw)` draws once and keeps the pixels. Make one for each frame **outside** the scenes, such as `const walk = [0, 1, 2, 3].map((i) => bake((ctx) => newt(ctx, i)))`, then in a scene `walk[Math.floor(t * 8) % 4].draw(ctx, x, y, { flip, recolor })`. Solid colors only. Shading or outlining limbs every frame without it is slow.
+- `bake(draw)` draws once and keeps the pixels. Make one for each frame **outside** the scenes, such as `const walk = [0, 1, 2, 3].map((i) => bake((ctx) => newt(ctx, i)))`, then in a scene `walk[Math.floor(t * 8) % 4].draw(ctx, x, y, { flip, turn, recolor })`. Solid colors only. Shading or outlining limbs every frame without it is slow.
 
 ## Motion
 
@@ -137,6 +137,8 @@ Scenes cut from one to the next. `transition` on the animation changes that for 
 - Something that happens at `T`: `clamp((t - T) / seconds)`. Back and forth: `Math.sin(t * speed)`. Hop: `Math.abs(Math.sin(t * speed))`. Thrown: `y - age * 110 + age * age * 120`.
 - Two-pose sprite: `frameAt(poses, t, 5)`, from `pixelvid/motion`, changes 5 times a second. `{ loop: false }` stays on the last one.
 - Along a path: `follow(keys, t)` from `pixelvid/motion`, with keys like `[{ at: 0, x: 10, y: 90 }, { at: 2, x: 80, y: 90, ease: 'both' }]`. It gives back every number but `at`. `ease` is how it gets to that key: `linear` (the default), `in`, `out`, `both`, `back`, `elastic`, `bounce`, or your own function. In keys kept in a variable, write `'both' as const`. For a jump, give x and y their own keys, with y going up on `'out'` and down on `'in'`.
+- Turning: `sprite(ctx, art, colors, x, y, { turn: 30 })` and `picture.draw(ctx, x, y, { turn: 30 })` turn art counterclockwise, in degrees, after any flip: 90 points something that faced right up. A sprite turns around its `anchor` and a baked picture around its 0, 0. For clockwise, use a number below 0. Never use `ctx.rotate`. Details one pixel wide can break up, so make art that turns at least about 12 pixels across, with bold shapes.
+- To face the way something moves: `turn: heading(at(t), at(t + 0.02))`, with `heading` from `pixelvid/motion`. Rolling without slipping: `turn: (-distance / radius) * (180 / Math.PI)`. Swinging: `turn: Math.sin(t * 3) * 20`, held by the top.
 - `easings.bounce(clamp((t - T) / seconds))` uses one by itself. `wrap(n, size)` brings something that leaves one side back on the other.
 - Many of something: use [particles](#particles) if they fit. Otherwise loop over `i`, and use `noise(i)`, `noise(i + 100)` and so on for each one's position, speed and delay.
 

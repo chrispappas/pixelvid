@@ -447,9 +447,48 @@ export default animation({
 - `joined(...shapes)` makes one shape of several, so they share their shading and outline. `overlap(shape, other)` keeps only the part inside the other, for a belly or a stripe.
 - `outline(shape)` is the pixels just outside a shape, and `outline(shape, { inside: true })` the ones just inside its edge.
 - `shadeSolid(shape, colors, light?)` shades an ellipse, a limb, a curl, or a few of them joined.
-- `bake(draw)` keeps anything you can draw, not only shapes. Its `draw(ctx, x, y, { flip, recolor })` puts the picture's 0, 0 at x, y. `flip` mirrors it around that point, and `recolor` swaps its colors. What it returns is also a `Shape`, so `outline` and `overlap` work on it. Use solid colors in it, and bake outside your scenes, not each time one draws.
+- `bake(draw)` keeps anything you can draw, not only shapes. Its `draw(ctx, x, y, { flip, turn, recolor })` puts the picture's 0, 0 at x, y. `flip` mirrors it around that point, `turn` [turns it](#turning), and `recolor` swaps its colors. What it returns is also a `Shape`, so `outline` and `overlap` work on it. Use solid colors in it, and bake outside your scenes, not each time one draws.
 
 [`example/newt.ts`](example/newt.ts) takes this further, with a second newt made by recoloring the first.
+
+### Turning
+
+`sprite` and baked pictures take a `turn`, in degrees counterclockwise, so 90 points something that faced right up. The art is redrawn in whole pixels at the new angle, never blurred:
+
+```ts
+// plane.ts
+import { animation, HEIGHT, rect, sprite, WIDTH } from 'pixelvid';
+import { heading } from 'pixelvid/motion';
+
+// prettier-ignore
+const plane = [
+  '..KK......',
+  'K..KRK....',
+  'KRRRRRRWWK',
+  'K..KRK....',
+  '..KK......',
+];
+const colors = { K: '#181428', R: '#e0483c', W: '#f4f4ff' };
+const circling = (t: number) => ({ x: 128 + Math.cos(t * 2) * 60, y: 72 - Math.sin(t * 2) * 40 });
+
+export default animation({
+  scenes: [
+    {
+      seconds: 4,
+      draw(ctx, t) {
+        rect(ctx, '#8accf4', 0, 0, WIDTH, HEIGHT);
+        const { x, y } = circling(t);
+        // It faces where it will be a moment later.
+        sprite(ctx, plane, colors, x, y, { scale: 2, turn: heading(circling(t), circling(t + 0.02)) });
+      },
+    },
+  ],
+});
+```
+
+A sprite turns around its `anchor`, so `feet` makes it topple over from where it stands. A baked picture turns around its 0, 0, so put that at the hub of a wheel or the top of a pendulum. Anything flipped is flipped first. Turns of 90, 180 and 270 degrees are exact copies. In between, details one pixel wide can break up, so make art that turns a little bigger and bolder. Outlines stay cleaner if you bake the turned picture and outline that.
+
+[`example/airmail.ts`](example/airmail.ts) has a plane looping the loop, a tumbling crate, a swinging parachute and a windmill.
 
 ## Motion and particles
 
@@ -635,7 +674,7 @@ The package comes with a guide for coding agents, [`skills/pixelvid/SKILL.md`](s
 
 ## Benchmarks
 
-[The benchmark page](https://chrispappas.github.io/pixelvid/bench/) plays eleven videos, most of them harder on the engine than a real one: a rectangle for every pixel, shapes shaded on every frame, thousands of particles, and scenery and light over the whole screen. For each one it shows:
+[The benchmark page](https://chrispappas.github.io/pixelvid/bench/) plays twelve videos, most of them harder on the engine than a real one: a rectangle for every pixel, shapes shaded on every frame, thousands of particles, and scenery and light over the whole screen. For each one it shows:
 
 - a live frame-rate meter
 - the frame rate and slowest 5% of draw times

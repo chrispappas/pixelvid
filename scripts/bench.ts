@@ -16,6 +16,7 @@ import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
 import { build, type Alias, type Plugin } from 'vite';
 import type { BenchFile, Metrics } from '../example/bench/history.ts';
+import { videos } from '../example/bench/videos/index.ts';
 
 const root = resolve(import.meta.dirname, '..');
 const work = join(root, '.bench');
@@ -34,16 +35,18 @@ const runs = Number(args.runs);
 if (args.gpu && !args.out) throw new Error('--gpu needs --out, so it does not replace the results of a release');
 const version: string = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
 
+/** A version that sorts in order as text. */
+const key = (v: string) =>
+  v
+    .split('.')
+    .map((n) => n.padStart(6, '0'))
+    .join('.');
+
 // The newest published release below this version, or the one before it when this version is already out.
 function previousRelease(): string | null {
   const released: string[] = JSON.parse(
     execFileSync('npm', ['view', 'pixelvid', 'versions', '--json'], { encoding: 'utf8' }),
   );
-  const key = (v: string) =>
-    v
-      .split('.')
-      .map((n) => n.padStart(6, '0'))
-      .join('.');
   const older = released
     .filter((v) => !v.includes('-') && key(v) < key(version))
     .sort((a, b) => (key(a) < key(b) ? -1 : 1));
@@ -78,8 +81,8 @@ const videoDir = join(root, 'example/bench/videos');
  * The benchmark videos that use something a release doesn't have. Left alone, they would fail to build, or get the
  * missing part from this checkout and compare it with itself.
  */
-async function tooNew(alias: Alias[]) {
-  const ids: string[] = [];
+async function tooNew(release: string, alias: Alias[]) {
+  const ids = videos.filter(({ since }) => since && key(since) > key(release)).map(({ id }) => id);
   for (const file of readdirSync(videoDir).filter((name) => name !== 'index.ts')) {
     const code = readFileSync(join(videoDir, file), 'utf8');
     for (const [, names, from] of code.matchAll(/import \{([^}]*)\} from '(pixelvid[^']*)'/g)) {
@@ -94,7 +97,7 @@ async function tooNew(alias: Alias[]) {
       break;
     }
   }
-  return ids;
+  return [...new Set(ids)];
 }
 
 /** Builds the page without some of its videos. */
@@ -186,7 +189,7 @@ console.log(`pixelvid ${version}${baseline ? ` vs ${baseline}` : ''}, ${runs} ru
 
 const sites: Record<string, string> = { current: await buildPage('current', []) };
 const aliases = baseline ? baselineAliases(baseline) : [];
-const skipped = baseline ? await tooNew(aliases) : [];
+const skipped = baseline ? await tooNew(baseline, aliases) : [];
 if (baseline) sites.baseline = await buildPage('baseline', aliases, skipped);
 if (skipped.length) console.log(`Too new for ${baseline}, so not compared: ${skipped.join(', ')}`);
 const server = await serve(sites);

@@ -6,6 +6,8 @@ export type BenchVideo = {
   /** 1 = trivial; higher pushes the engine harder. */
   level: number;
   description: string;
+  /** The first release with an option it uses. New imports don't need this: the runner sees those for itself. */
+  since?: string;
   load: () => Promise<{ default: Animation }>;
 };
 
@@ -90,5 +92,13 @@ export const videos: BenchVideo[] = [
     level: 11,
     description: 'Eight flickering lamps in the dark, four beams, and dithering over the whole screen.',
     load: () => import('./lights-out.ts'),
+  },
+  {
+    id: 'turning-swarm',
+    name: 'Turning swarm',
+    level: 12,
+    description: '200 sprites and 24 bigger baked fish, each turned to its own angle.',
+    since: '0.10.0',
+    load: () => import('./turning-swarm.ts'),
   },
 ];

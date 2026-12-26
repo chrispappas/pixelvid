@@ -1,9 +1,12 @@
 import { rect, type Ctx } from './animation.ts';
 import type { Shape, Span } from './shapes.ts';
+import { turned, type Grid } from './turn.ts';
 
 export type BakedOptions = {
   /** Mirrors the picture around the pixel at 0, 0, so one that faces right faces left. */
   flip?: boolean;
+  /** Turns the picture around the pixel at 0, 0, in degrees counterclockwise, after any flip. */
+  turn?: number;
   /** Called with each color in the picture, to draw it in another: a flash, a shadow, a different coat. */
   recolor?: (color: string) => string;
 };
@@ -59,6 +62,7 @@ type Run = { from: number; to: number; color: string };
  */
 export function bake(draw: (ctx: Ctx) => void): Baked {
   let kept: { top: number; bottom: number; rows: Map<number, Run[]> } | undefined;
+  let flat: { grid: Grid; left: number; colors: string[] } | undefined;
   const picture = () => {
     if (kept) return kept;
     const recorder = new Recorder();
@@ -80,6 +84,23 @@ export function bake(draw: (ctx: Ctx) => void): Baked {
     );
     return (kept = { top, bottom, rows });
   };
+  /** The same pixels as numbers, for turning. */
+  const numbers = () => {
+    if (flat) return flat;
+    const { top, bottom, rows } = picture();
+    const runs = [...rows.values()].flat();
+    const left = runs.reduce((least, { from }) => Math.min(least, from), Infinity);
+    const right = runs.reduce((most, { to }) => Math.max(most, to), -Infinity);
+    const [width, height] = runs.length ? [right - left + 1, bottom - top + 1] : [0, 0];
+    const known = new Map<string, number>();
+    const pixels = new Int32Array(width * height);
+    for (const [y, row] of rows)
+      for (const { from, to, color } of row) {
+        if (!known.has(color)) known.set(color, known.size + 1);
+        pixels.fill(known.get(color)!, (y - top) * width + from - left, (y - top) * width + to - left + 1);
+      }
+    return (flat = { grid: { width, height, pixels }, left, colors: ['', ...known.keys()] });
+  };
   return {
     get top() {
       return picture().top;
@@ -96,14 +117,25 @@ export function bake(draw: (ctx: Ctx) => void): Baked {
       }
       return spans;
     },
-    draw(ctx, x, y, { flip = false, recolor } = {}) {
+    draw(ctx, x, y, { flip = false, turn = 0, recolor } = {}) {
       const [left, top] = [Math.round(x), Math.round(y)];
       const colors = new Map<string, string>();
+      const paint = (color: string, dx: number, dy: number, long: number) => {
+        if (recolor && !colors.has(color)) colors.set(color, recolor(color));
+        rect(ctx, colors.get(color) ?? color, left + dx, top + dy, long, 1);
+      };
+      if (turn % 360) {
+        const { grid, left: start, colors: names } = numbers();
+        if (!grid.width) return;
+        // The middle of the pixel at 0, 0, counted from the corner of the grid.
+        const around = { x: 0.5 - start, y: 0.5 - picture().top };
+        turned(grid, turn, around, flip ? around.x : undefined, (color, dx, dy, long) =>
+          paint(names[color], dx + start, dy + picture().top, long),
+        );
+        return;
+      }
       for (const [row, runs] of picture().rows)
-        for (const { from, to, color } of runs) {
-          if (recolor && !colors.has(color)) colors.set(color, recolor(color));
-          rect(ctx, colors.get(color) ?? color, left + (flip ? -to : from), top + row, to - from + 1, 1);
-        }
+        for (const { from, to, color } of runs) paint(color, flip ? -to : from, row, to - from + 1);
     },
   };
 }

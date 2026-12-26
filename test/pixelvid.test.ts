@@ -26,12 +26,13 @@ import {
   type Animation,
   type Ctx,
   type Scene,
+  type SpriteOptions,
   type Transition,
 } from 'pixelvid';
 import { PixelCanvas } from 'pixelvid/canvas';
 import { preview } from 'pixelvid/preview';
 import { beam, blend, darkness, flicker, glow, gradient, mix, thin } from 'pixelvid/light';
-import { easings, follow, frameAt, wrap } from 'pixelvid/motion';
+import { easings, follow, frameAt, heading, wrap } from 'pixelvid/motion';
 import { bubbles, confetti, embers, emit, fall, rain, smoke, snow, type Particle } from 'pixelvid/particles';
 import { cloud, clouds, hills, mountains, pine, scatter, skyline, stars, tree, water } from 'pixelvid/scenery';
 import * as sounds from 'pixelvid/sounds';
@@ -66,6 +67,7 @@ import { renderToString } from 'vue/server-renderer';
 import { Playback, textAt } from '../dist/playback.js';
 import frog from '../example/frog.ts';
 import rocket from '../example/rocket.ts';
+import airmail from '../example/airmail.ts';
 import train from '../example/train.ts';
 
 const scene = (seconds: number, extra: Partial<Scene> = {}): Scene => ({ seconds, draw() {}, ...extra });
@@ -282,6 +284,100 @@ test('sprite scales, flips and anchors, and stack lays sprites over one another'
   assert.deepEqual(stack(['AA.', 'A..'], ['.B', 'BB', '.B']), ['AB.', 'BB.', '.B.']);
 });
 
+/** A picture turned a quarter counterclockwise. */
+const quarter = <T>(rows: T[][]) => rows[0].map((_, x) => rows.map((row) => row[row.length - 1 - x]));
+
+test('quarter turns copy a sprite exactly, whatever its size, scale, flip and anchor', () => {
+  const colors = { A: '#ff0000', B: '#00ff00', C: '#0000ff' };
+  const artwork = [['AB.', 'C.B'], ['ABCA', 'B..C', 'CC.A', 'A..B'], ['AAB', '.C.', 'B.C'], ['ABCAB']];
+  const drawn = (art: string[], options: SpriteOptions) => {
+    const canvas = new PixelCanvas(41, 41);
+    sprite(canvas, art, colors, 20, 20, options);
+    return pixels(canvas);
+  };
+  /** Only the part with something in it, since a turn can move a sprite with an odd side by half a pixel. */
+  const trim = (rows: string[][]) => {
+    const full = rows.filter((row) => row.some((color) => color !== '#000000'));
+    const used = full[0].map((_, x) => full.some((row) => row[x] !== '#000000'));
+    return full.map((row) => row.filter((_, x) => used[x]));
+  };
+  for (const art of artwork)
+    for (const scale of [1, 3])
+      for (const flip of [false, true])
+        for (const anchor of ['center', 'feet', 'topleft'] as const) {
+          const options = { scale, flip, anchor };
+          let expected = trim(drawn(art, options));
+          for (const turn of [90, 180, 270, 360]) {
+            expected = quarter(expected);
+            assert.deepEqual(
+              trim(drawn(art, { ...options, turn })),
+              expected,
+              JSON.stringify({ art, ...options, turn }),
+            );
+            assert.deepEqual(drawn(art, { ...options, turn: turn - 720 }), drawn(art, { ...options, turn }));
+          }
+        }
+  // Around its feet, a quarter turn lays it down to the left of them.
+  const lying = drawn(['A', 'B', 'C'], { anchor: 'feet', turn: 90 });
+  const row = lying.findIndex((colors) => colors.includes('#ff0000'));
+  assert.ok(row === 19 || row === 20);
+  assert.ok(lying[row].lastIndexOf('#0000ff') - lying[row].indexOf('#ff0000') === 2);
+  assert.ok(lying[row].lastIndexOf('#0000ff') <= 20);
+});
+
+test('any other turn keeps the colors, about the same number of pixels, and no holes', () => {
+  const colors = { K: '#111111', W: '#ffffff' };
+  const art = Array.from({ length: 20 }, (_, y) => (y === 0 || y === 19 ? 'K'.repeat(20) : `K${'W'.repeat(18)}K`));
+  for (const scale of [1, 2])
+    for (let turn = 7; turn < 360; turn += 19) {
+      const canvas = new PixelCanvas(80, 80);
+      sprite(canvas, art, colors, 40, 40, { turn, scale });
+      const rows = pixels(canvas);
+      const used = rows.flat().filter((color) => color !== '#000000');
+      assert.ok(used.every((color) => color === '#111111' || color === '#ffffff'));
+      assert.ok(Math.abs(used.length / scale ** 2 - 400) < 24, `${used.length} at ${turn}`);
+      for (const row of rows) {
+        const runs = row
+          .map((color) => (color === '#000000' ? ' ' : 'x'))
+          .join('')
+          .trim();
+        assert.ok(!runs.includes(' '), `a hole at ${turn}`);
+      }
+    }
+});
+
+test('baked pictures turn around their 0, 0, and heading matches the way they turn', () => {
+  const arrow = bake((ctx) => {
+    rect(ctx, '#ff0000', 0, 0, 1, 1);
+    rect(ctx, '#ffffff', 1, 0, 9, 1);
+    rect(ctx, '#00ff00', 10, 0, 1, 1);
+  });
+  const tip = (turn: number, flip = false) => {
+    const canvas = new PixelCanvas(41, 41);
+    arrow.draw(canvas, 20, 20, { turn, flip, recolor: (color) => (color === '#ff0000' ? '#0000ff' : color) });
+    const rows = pixels(canvas);
+    assert.equal(rows[20][20], '#0000ff');
+    const y = rows.findIndex((row) => row.includes('#00ff00'));
+    return { x: rows[y].indexOf('#00ff00'), y };
+  };
+  assert.deepEqual(
+    [0, 90, 180, 270].map((turn) => tip(turn)),
+    [
+      { x: 30, y: 20 },
+      { x: 20, y: 10 },
+      { x: 10, y: 20 },
+      { x: 20, y: 30 },
+    ],
+  );
+  assert.deepEqual(tip(0, true), { x: 10, y: 20 });
+  assert.deepEqual(tip(90, true), { x: 20, y: 30 });
+  for (const turn of [10, 45, 100, -60, 170]) {
+    const off = Math.abs(heading({ x: 20, y: 20 }, tip(turn)) - turn);
+    assert.ok(off < 6, `${off} degrees off at ${turn}`);
+  }
+  assert.doesNotThrow(() => bake(() => {}).draw(new PixelCanvas(4, 4), 1, 1, { turn: 30 }));
+});
+
 test('bands split a box into steps, and dither alternates two colors', () => {
   const canvas = new PixelCanvas(2, 5);
   bands(canvas, ['#ff0000', '#00ff00'], 0, 0, 1, 5);
@@ -319,7 +415,7 @@ test('Painter draws the same frames as PixelCanvas', () => {
       }),
     ],
   });
-  for (const video of [rocket, frog, train, awkward]) {
+  for (const video of [rocket, frog, train, airmail, awkward]) {
     const { canvas, rows } = fakeCanvas();
     const painter = new Painter(canvas, video);
     assert.deepEqual([canvas.width, canvas.height], [video.width, video.height]);

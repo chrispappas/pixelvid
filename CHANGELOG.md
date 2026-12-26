@@ -8,6 +8,7 @@ While the version starts with 0, a new minor version (0.6 to 0.7) can break exis
 
 ### Added
 
+- `turn` for `sprite` and for pictures made with `bake`: turns them to any angle, in whole pixels. `heading` in `pixelvid/motion` says which way something is moving, to face it that way.
 - `pixelvid/scenery`: `hills`, `mountains` and `skyline` make land and cities that scroll, `scatter` puts things along them, and `pine`, `tree`, `stars`, `clouds` and `water` fill in the rest. Water can reflect what's above it. ([#44])
 - `pixelvid/light`: `glow`, `beam` and `darkness` light a scene, with `flicker` for flames. `gradient` and `blend` melt colors together, `thin` keeps some of a shape's pixels, and `mix` finds the color between two. ([#44])
 

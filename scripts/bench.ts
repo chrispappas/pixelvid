@@ -8,13 +8,13 @@
 // Both builds run in the same browser, taking turns, so a slow or busy machine slows both alike. The ratios
 // between them are what to trust; raw timings change with the machine.
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { arch, platform } from 'node:os';
 import { extname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
-import { build, type Alias } from 'vite';
+import { build, type Alias, type Plugin } from 'vite';
 import type { BenchFile, Metrics } from '../example/bench/history.ts';
 
 const root = resolve(import.meta.dirname, '..');
@@ -72,7 +72,39 @@ function baselineAliases(v: string): Alias[] {
     }));
 }
 
-async function buildPage(name: string, alias: Alias[]) {
+const videoDir = join(root, 'example/bench/videos');
+
+/**
+ * The benchmark videos that use something a release doesn't have. Left alone, they would fail to build, or get the
+ * missing part from this checkout and compare it with itself.
+ */
+async function tooNew(alias: Alias[]) {
+  const ids: string[] = [];
+  for (const file of readdirSync(videoDir).filter((name) => name !== 'index.ts')) {
+    const code = readFileSync(join(videoDir, file), 'utf8');
+    for (const [, names, from] of code.matchAll(/import \{([^}]*)\} from '(pixelvid[^']*)'/g)) {
+      const found = alias.find(({ find }) => (find as RegExp).test(from!));
+      const has: object = found ? await import(found.replacement) : {};
+      const wanted = names!
+        .split(',')
+        .map((name) => name.trim().split(' as ')[0]!)
+        .filter((name) => name && !name.startsWith('type '));
+      if (found && wanted.every((name) => name in has)) continue;
+      ids.push(file.replace('.ts', ''));
+      break;
+    }
+  }
+  return ids;
+}
+
+/** Builds the page without some of its videos. */
+const without = (ids: string[]): Plugin => ({
+  name: 'bench-without',
+  enforce: 'pre',
+  load: (id) => (ids.some((name) => id === join(videoDir, `${name}.ts`)) ? 'export default null' : null),
+});
+
+async function buildPage(name: string, alias: Alias[], skipped: string[] = []) {
   const outDir = join(work, 'site', name);
   await build({
     configFile: false,
@@ -80,6 +112,7 @@ async function buildPage(name: string, alias: Alias[]) {
     root: join(root, 'example/bench'),
     base: './',
     resolve: { alias },
+    plugins: [without(skipped)],
     build: { outDir, emptyOutDir: true },
   });
   return outDir;
@@ -152,7 +185,10 @@ const baseline = args.baseline === 'none' ? null : (args.baseline ?? previousRel
 console.log(`pixelvid ${version}${baseline ? ` vs ${baseline}` : ''}, ${runs} runs`);
 
 const sites: Record<string, string> = { current: await buildPage('current', []) };
-if (baseline) sites.baseline = await buildPage('baseline', baselineAliases(baseline));
+const aliases = baseline ? baselineAliases(baseline) : [];
+const skipped = baseline ? await tooNew(aliases) : [];
+if (baseline) sites.baseline = await buildPage('baseline', aliases, skipped);
+if (skipped.length) console.log(`Too new for ${baseline}, so not compared: ${skipped.join(', ')}`);
 const server = await serve(sites);
 
 const browser = await chromium.launch({
@@ -170,14 +206,18 @@ const page = await (
 page.on('pageerror', (e) => console.error('page error:', e.message));
 
 const samples: Record<string, PageResult[]> = { current: [], baseline: [] };
-const query = `?auto&scale=${args.scale}${args.only ? `&only=${args.only}` : ''}`;
+const wanted = args.only?.split(',') ?? readdirSync(videoDir).map((file) => file.replace('.ts', ''));
+const query = (name: string) => {
+  const only = name === 'baseline' ? wanted.filter((id) => !skipped.includes(id)) : wanted;
+  return `?auto&scale=${args.scale}&only=${only.join(',')}`;
+};
 for (let i = 0; i < runs; i++) {
   // Alternate which build goes first so neither always gets the warmer machine.
   const order = Object.keys(sites);
   if (i % 2) order.reverse();
   for (const name of order) {
     process.stdout.write(`run ${i + 1}/${runs} ${name}… `);
-    await page.goto(`${server.url}/${name}/index.html${query}`);
+    await page.goto(`${server.url}/${name}/index.html${query(name)}`);
     await page.waitForFunction(() => 'benchResults' in window, null, { timeout: 10 * 60_000, polling: 500 });
     const result = (await page.evaluate(
       () => (window as unknown as { benchResults: PageResult }).benchResults,
@@ -206,7 +246,7 @@ const file: BenchFile = {
   },
   videos: first.results.map((r) => {
     const current = summarize(samples.current, r.id);
-    if (!baseline) return { id: r.id, name: r.name, level: r.level, current };
+    if (!baseline || skipped.includes(r.id)) return { id: r.id, name: r.name, level: r.level, current };
     const base = summarize(samples.baseline, r.id);
     return {
       id: r.id,

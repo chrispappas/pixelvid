@@ -635,7 +635,7 @@ The package comes with a guide for coding agents, [`skills/pixelvid/SKILL.md`](s
 
 ## Benchmarks
 
-[The benchmark page](https://chrispappas.github.io/pixelvid/bench/) plays seven videos that get harder for the engine, from one label up to a rectangle for every pixel and shapes shaded on every frame. For each one it shows:
+[The benchmark page](https://chrispappas.github.io/pixelvid/bench/) plays eleven videos, most of them harder on the engine than a real one: a rectangle for every pixel, shapes shaded on every frame, thousands of particles, and scenery and light over the whole screen. For each one it shows:
 
 - a live frame-rate meter
 - the frame rate and slowest 5% of draw times
@@ -646,12 +646,12 @@ A summary and charts collect them at the bottom. Run it in your own browser with
 
 ### Compare releases
 
-`npm run bench` plays the same videos in headless Chromium with this checkout and with the previous release, taking turns, five times each. It writes the medians to `bench/results/<version>.json`. Machines differ and CI is noisy, so the number to trust is how each release compares with the one before it, measured together. The page's history chart chains those comparisons across releases.
+`npm run bench` plays the same videos in headless Chromium with this checkout and with the previous release, taking turns, five times each. It writes the medians to `bench/results/<version>.json`. Machines differ and CI is noisy, so the number to trust is how each release compares with the one before it, measured together. The page's history chart chains those comparisons across releases. A video that needs something the earlier release doesn't have is timed on its own, and compared from the next release on.
 
 | Option             |                                                                                                                                                      |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--baseline 0.1.0` | Compare with a chosen release, or `none` to skip the comparison                                                                                      |
-| `--runs 3`         | Fewer runs are quicker but noisier. A full run takes about 10 minutes                                                                                |
+| `--runs 3`         | Fewer runs are quicker but noisier. A full run takes about 15 minutes                                                                                |
 | `--only plasma`    | Only some videos, by id, separated by commas                                                                                                         |
 | `--gpu --out file` | Draw with your graphics card, and save the results somewhere else. Without it, everything is drawn by the processor, so that machines compare better |
 

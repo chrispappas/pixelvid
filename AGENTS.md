@@ -55,6 +55,7 @@ Pixel-art videos drawn and scored by code. This file is for working on the packa
 
 - Anything a user of the package would notice: add it to `CHANGELOG.md` under `Unreleased`, in the same pull request. See below.
 - Public API: update `README.md`, `skills/pixelvid/SKILL.md` and the examples.
+- Anything new that draws, or that could slow drawing down: add a video to `example/bench/videos` that uses it heavily, in the same pull request, and run it with `npm run bench -- --only its-id --out .bench/new.json`. The runner notices when the earlier release can't play it.
 - Sounds: update the list in `SKILL.md`. A test checks it.
 - `src/canvas.ts`, or the size of scripts: `example/index.html` quotes the canvas's line count and the gzipped sizes.
 - Anything that can be seen: look at it in a browser with `npm run example`.

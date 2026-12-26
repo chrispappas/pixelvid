@@ -8,8 +8,8 @@ While the version starts with 0, a new minor version (0.6 to 0.7) can break exis
 
 ### Added
 
-- `pixelvid/scenery`: `hills`, `mountains` and `skyline` make land and cities that scroll, `scatter` puts things along them, and `pine`, `tree`, `stars`, `clouds` and `water` fill in the rest. Water can reflect what's above it.
-- `pixelvid/light`: `glow`, `beam` and `darkness` light a scene, with `flicker` for flames. `gradient` and `blend` melt colors together, `thin` keeps some of a shape's pixels, and `mix` finds the color between two.
+- `pixelvid/scenery`: `hills`, `mountains` and `skyline` make land and cities that scroll, `scatter` puts things along them, and `pine`, `tree`, `stars`, `clouds` and `water` fill in the rest. Water can reflect what's above it. ([#44])
+- `pixelvid/light`: `glow`, `beam` and `darkness` light a scene, with `flicker` for flames. `gradient` and `blend` melt colors together, `thin` keeps some of a shape's pixels, and `mix` finds the color between two. ([#44])
 
 ## [0.9.0] - 2026-12-26
 
@@ -151,3 +151,4 @@ The first release.
 [#39]: https://github.com/chrispappas/pixelvid/pull/39
 [#40]: https://github.com/chrispappas/pixelvid/pull/40
 [#41]: https://github.com/chrispappas/pixelvid/pull/41
+[#44]: https://github.com/chrispappas/pixelvid/pull/44

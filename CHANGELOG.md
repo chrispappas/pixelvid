@@ -6,6 +6,8 @@ While the version starts with 0, a new minor version (0.6 to 0.7) can break exis
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-25
+
 ### Changed
 
 - `limb` and `curl` draw many times faster, most of all long ones, with the same pixels. Shading and outlining them is faster too. ([#35])
@@ -102,7 +104,8 @@ The first release.
 - `PixelCanvas` (`pixelvid/canvas`), which saves frames as PNGs in Node, and `preview` (`pixelvid/preview`), which draws a video's moments in one picture and checks it for mistakes.
 - A guide for AI agents, in `skills/pixelvid`.
 
-[Unreleased]: https://github.com/chrispappas/pixelvid/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/chrispappas/pixelvid/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/chrispappas/pixelvid/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/chrispappas/pixelvid/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/chrispappas/pixelvid/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/chrispappas/pixelvid/compare/v0.5.0...v0.6.0

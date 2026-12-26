@@ -5,6 +5,7 @@ import jungle from '../jungle.ts?thumbnail';
 import landing from '../landing.ts?thumbnail';
 import newt from '../newt.ts?thumbnail';
 import sled from '../sled.ts?thumbnail';
+import train from '../train.ts?thumbnail';
 import Carousel from './Carousel.vue';
 import { drawLogo } from './logo.ts';
 import stars from '../bench/videos/parallax-stars.ts?thumbnail';
@@ -50,6 +51,13 @@ createApp(Carousel, {
       blurb: 'A sled, one good jump and a party. The snow, smoke, sparks and confetti are ready-made particles.',
       thumbnail: sled,
       load: () => import('../sled.ts'),
+    },
+    {
+      title: 'The night train',
+      blurb:
+        'From a lake at sunset, through snow and a tunnel, to the city. Ready-made scenery and light do most of it.',
+      thumbnail: train,
+      load: () => import('../train.ts'),
     },
   ],
 }).mount('#video');

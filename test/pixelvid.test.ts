@@ -30,8 +30,10 @@ import {
 } from 'pixelvid';
 import { PixelCanvas } from 'pixelvid/canvas';
 import { preview } from 'pixelvid/preview';
+import { beam, blend, darkness, flicker, glow, gradient, mix, thin } from 'pixelvid/light';
 import { easings, follow, frameAt, wrap } from 'pixelvid/motion';
 import { bubbles, confetti, embers, emit, fall, rain, smoke, snow, type Particle } from 'pixelvid/particles';
+import { cloud, clouds, hills, mountains, pine, scatter, skyline, stars, tree, water } from 'pixelvid/scenery';
 import * as sounds from 'pixelvid/sounds';
 import {
   bake,
@@ -64,6 +66,7 @@ import { renderToString } from 'vue/server-renderer';
 import { Playback, textAt } from '../dist/playback.js';
 import frog from '../example/frog.ts';
 import rocket from '../example/rocket.ts';
+import train from '../example/train.ts';
 
 const scene = (seconds: number, extra: Partial<Scene> = {}): Scene => ({ seconds, draw() {}, ...extra });
 
@@ -316,7 +319,7 @@ test('Painter draws the same frames as PixelCanvas', () => {
       }),
     ],
   });
-  for (const video of [rocket, frog, awkward]) {
+  for (const video of [rocket, frog, train, awkward]) {
     const { canvas, rows } = fakeCanvas();
     const painter = new Painter(canvas, video);
     assert.deepEqual([canvas.width, canvas.height], [video.width, video.height]);
@@ -1106,6 +1109,210 @@ test('weather with a speed below 0 goes up, and keeps coming', () => {
   // Going up and to the right, a streak leans like a slash.
   const streak = [1, 2, 3].map((t) => rows(t, 20, 6)).find((found) => found.length === 6 && found[0].x > found[5].x);
   assert.ok(streak);
+});
+
+/** How many pixels of a picture aren't black, in a box. */
+const lit = (canvas: PixelCanvas, x = 0, y = 0, w = canvas.width, h = canvas.height) =>
+  pixels(canvas)
+    .slice(y, y + h)
+    .flatMap((row) => row.slice(x, x + w))
+    .filter((color) => color !== '#000000').length;
+/** The pixels a shape fills. */
+const filled = (shape: Shape) => {
+  const found = new Set<string>();
+  for (let y = shape.top; y <= shape.bottom; y++)
+    for (const [from, to] of shape.row(y)) for (let x = from; x <= to; x++) found.add(`${x},${y}`);
+  return found;
+};
+
+test('thin keeps the share of pixels asked for, and gradients melt from the first color to the last', () => {
+  const square = { top: 0, bottom: 15, row: (): [number, number][] => [[0, 15]] };
+  for (const amount of [0, 0.25, 0.5, 1]) assert.equal(filled(thin(square, amount)).size, 256 * amount);
+  // Every pixel that's there at one amount is there at any greater one.
+  const more = filled(thin(square, 0.7));
+  for (const pixel of filled(thin(square, 0.3))) assert.ok(more.has(pixel));
+
+  const canvas = new PixelCanvas(8, 32);
+  gradient(canvas, ['#ff0000', '#0000ff'], 0, 0, 8, 32);
+  const reds = pixels(canvas).map((row) => row.filter((color) => color === '#ff0000').length);
+  assert.ok(
+    pixels(canvas)
+      .flat()
+      .every((color) => color === '#ff0000' || color === '#0000ff'),
+  );
+  assert.equal(reds[0], 8);
+  assert.equal(reds[31], 0);
+  const half = (rows: number[]) => rows.reduce((sum, n) => sum + n, 0);
+  assert.ok(Math.abs(half(reds) - 128) <= 8);
+  assert.equal(blend(['#111111', '#222222'], () => 5)(0, 0), '#222222');
+});
+
+test('a glow is brightest in the middle and stays within its size', () => {
+  const canvas = new PixelCanvas(60, 60);
+  glow(canvas, ['#400000', '#800000', '#ff0000'], 30, 30, 20, 10);
+  const found = pixels(canvas);
+  assert.equal(found[30][30], '#ff0000');
+  assert.equal(lit(canvas), lit(canvas, 10, 20, 41, 21));
+  assert.ok(lit(canvas, 25, 25, 10, 10) > lit(canvas, 40, 25, 10, 10));
+  const none = new PixelCanvas(10, 10);
+  glow(none, ['#ffffff'], 5, 5, 0);
+  assert.equal(lit(none), 0);
+});
+
+test('a beam widens and fades on its way, at any angle', () => {
+  const count = (to: { x: number; y: number }, fade?: number) => {
+    const canvas = new PixelCanvas(101, 101);
+    beam(canvas, ['#ffffff'], { x: 50, y: 50, r: 2 }, { ...to, r: 12 }, { fade });
+    return canvas;
+  };
+  const right = count({ x: 90, y: 50 });
+  assert.equal(lit(right, 0, 0, 50, 101), 0);
+  assert.equal(lit(right, 91, 0, 10, 101), 0);
+  assert.ok(lit(count({ x: 90, y: 50 }, 0)) > lit(right) * 1.5);
+  const down = count({ x: 50, y: 90 });
+  assert.ok(Math.abs(lit(down) - lit(right)) < lit(right) * 0.1);
+  assert.equal(lit(count({ x: 50, y: 50 })), 0);
+});
+
+test('darkness covers everything but the lights', () => {
+  const canvas = new PixelCanvas(WIDTH, HEIGHT);
+  rect(canvas, '#ffffff', 0, 0, WIDTH, HEIGHT);
+  darkness(canvas, ['#00000080', '#000000'], [{ x: 60, y: 70, r: 30 }]);
+  const found = pixels(canvas);
+  for (const [x, y] of [
+    [60, 70],
+    [50, 70],
+    [60, 80],
+  ])
+    assert.equal(found[y][x], '#ffffff');
+  for (const [x, y] of [
+    [0, 0],
+    [100, 70],
+    [WIDTH - 1, HEIGHT - 1],
+  ])
+    assert.equal(found[y][x], '#000000');
+});
+
+test('colors mix, with or without being see-through, and flames flicker a little', () => {
+  assert.equal(mix('#000000', '#ffffff', 0), '#000000');
+  assert.equal(mix('#000000', '#ffffff', 1), '#ffffff');
+  assert.equal(mix('#102030', '#304050', 0.5), '#203040');
+  assert.equal(mix('#ffffff00', '#ffffff', 0.5), '#ffffff80');
+  assert.throws(() => mix('red', '#ffffff', 0.5), /not red/);
+  for (let t = 0; t < 60; t += 0.05) assert.ok(flicker(t, 3) >= 0.75 && flicker(t, 3) <= 1);
+});
+
+test('land scrolls by whole pixels without changing shape, and says where its top is', () => {
+  const kinds = {
+    hills: (scroll: number) => hills({ y: 100, height: 30, scroll }),
+    mountains: (scroll: number) => mountains({ y: 100, height: 30, scroll }),
+    skyline: (scroll: number) => skyline({ y: 100, height: [10, 24], scroll }),
+  };
+  for (const [name, make] of Object.entries(kinds))
+    for (const start of [0, -500, 12345]) {
+      const [still, moved] = [make(start), make(start + 7.2)];
+      const tops = Array.from({ length: WIDTH }, (_, x) => still.at(x));
+      for (let x = 0; x < WIDTH - 7; x++) assert.equal(moved.at(x), tops[x + 7], name);
+      assert.ok(Math.min(...tops) >= 68 && Math.max(...tops) <= 101, name);
+      assert.ok(Math.max(...tops) - Math.min(...tops) > 8, name);
+      // Filled from its top all the way down, with the crest along the top.
+      const all = filled(still);
+      const crest = filled(still.crest(4));
+      for (let x = 0; x < WIDTH; x += 5) {
+        assert.ok(all.has(`${x},${tops[x]}`) && !all.has(`${x},${tops[x] - 1}`) && all.has(`${x},${HEIGHT - 1}`), name);
+        assert.ok(crest.has(`${x},${tops[x]}`) && !crest.has(`${x},${tops[x] + 7}`), name);
+      }
+    }
+  const alps = mountains({ y: 100, height: 40 });
+  const shade = filled(alps.shade);
+  const all = filled(alps);
+  assert.ok(shade.size > all.size * 0.2 && shade.size < all.size * 0.8);
+  for (const pixel of shade) assert.ok(all.has(pixel));
+});
+
+test('more windows light up as more are asked for, all of them inside the buildings', () => {
+  const town = skyline({ y: 100, height: [20, 50] });
+  const all = filled(town);
+  const [none, some, every] = [0, 0.4, 1].map((amount) => filled(town.windows(amount)));
+  assert.equal(none.size, 0);
+  assert.ok(some.size > every.size * 0.25 && some.size < every.size * 0.55);
+  for (const pixel of every) assert.ok(all.has(pixel));
+});
+
+test('scattered things move with their layer and keep their numbers', () => {
+  const at = (scroll: number, amount = 1) => {
+    const found = new Map<number, number>();
+    scatter({ every: 20, scroll, amount }, (x, index) => found.set(index, x));
+    return found;
+  };
+  const [before, after] = [at(1000), at(1013)];
+  assert.ok(before.size >= 15);
+  for (const [index, x] of after) if (before.has(index)) assert.equal(x, before.get(index)! - 13);
+  assert.ok(at(0, 0.5).size < at(0).size);
+  assert.throws(() => scatter({ every: 0 }, () => {}), /0 pixels apart/);
+});
+
+test('clouds have flat bottoms, trees stand on their feet, and stars stay in their box', () => {
+  for (const [width, seed] of [
+    [12, 0],
+    [40, 1],
+    [90, 2],
+  ]) {
+    const xs = [...filled(cloud(100, 50, width, seed))].map((pixel) => pixel.split(',').map(Number));
+    assert.equal(Math.max(...xs.map(([, y]) => y)), 49);
+    assert.ok(Math.min(...xs.map(([x]) => x)) >= 100 - width / 2 - 2);
+    assert.ok(Math.max(...xs.map(([x]) => x)) <= 100 + width / 2 + 2);
+  }
+  const colors = { trunk: '#663311', leaves: ['#114422', '#228844'], snow: '#ffffff' };
+  for (const plant of [pine, tree])
+    for (const height of [8, 25, 60]) {
+      const canvas = new PixelCanvas(100, 100);
+      plant(canvas, colors, 50, 90, height);
+      const rows = pixels(canvas).map((row) => row.some((color) => color !== '#000000'));
+      assert.equal(rows.lastIndexOf(true), 89);
+      assert.ok(Math.abs(90 - rows.indexOf(true) - height) <= Math.max(2, height * 0.1), `${height} tall`);
+      assert.equal(pixels(canvas)[89][50], '#663311');
+    }
+  const night = new PixelCanvas(80, 80);
+  stars(night, { x: 20, y: 10, width: 30, height: 40, scroll: 999 }, 5);
+  assert.ok(lit(night) > 30);
+  assert.equal(lit(night), lit(night, 20, 10, 30, 40));
+});
+
+test('water shows what is above it upside down, and stays in its box', () => {
+  const canvas = new PixelCanvas(60, 60);
+  const above = (ctx: Ctx) => {
+    ctx.save();
+    ctx.translate(10, 20);
+    rect(ctx, '#ff0000', 0, 0, 5, 4); // 6 to 9 pixels above the water
+    ctx.restore();
+    rect(ctx, '#00ff00', 0, 29, 60, 1);
+  };
+  water(canvas, { y: 30, height: 20, x: 5, width: 40, colors: ['#0000ff'], reflect: above, clear: 1, waves: 0 }, 1);
+  const found = pixels(canvas);
+  assert.equal(found[30][20], '#00ff00');
+  for (const y of [36, 39]) assert.equal(found[y][12], '#ff0000');
+  for (const y of [35, 40]) assert.equal(found[y][12], '#0000ff');
+  assert.equal(lit(canvas), 40 * 20);
+  assert.equal(lit(canvas, 5, 30, 40, 20), 40 * 20);
+
+  const sea = { y: 30, height: 20, x: 5, width: 40, colors: ['#0000ff', '#000088'], glint: '#ffffff' };
+  water(canvas, { ...sea, reflect: (ctx) => rect(ctx, '#ff0000', -50, 0, 200, 30) }, 3);
+  assert.ok(pixels(canvas).flat().includes('#ffffff'));
+  assert.equal(lit(canvas), 40 * 20);
+});
+
+test('scenery and light draw the same frame in any order, with nothing for the preview to report', () => {
+  const draw = (t: number) => {
+    const canvas = new PixelCanvas(WIDTH, HEIGHT);
+    clouds(canvas, {}, t);
+    drawFrame(canvas, train, t);
+    return pixels(canvas).flat().join();
+  };
+  const times = [3, 9, 14, 20];
+  const frames = times.map(draw);
+  assert.deepEqual([...times].reverse().map(draw).reverse(), frames);
+  assert.deepEqual(preview(train, { times }).problems, []);
 });
 
 test('preview warns about fast flashing, but not slow, small or faint flashes', () => {

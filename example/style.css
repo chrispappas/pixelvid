@@ -274,6 +274,18 @@ figcaption {
   background: var(--pixelvid-accent);
 }
 
+.carousel-save {
+  display: block;
+  margin: 10px auto 0;
+  padding: 6px 14px;
+  border: 0;
+  background: light-dark(#f1f3f6, #22262e);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: 15px;
+}
+
 /* The game page: the players fill a box, with a menu on top. */
 .game {
   position: relative;

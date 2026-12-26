@@ -789,6 +789,8 @@ test('the core needs nothing else', () => {
     'sounds',
     'shapes',
     'bake',
+    'export',
+    'mp4',
     'motion',
     'particles',
     'playback',

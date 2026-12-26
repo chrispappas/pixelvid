@@ -119,8 +119,8 @@ export class Soundtrack {
 }
 
 /** The whole soundtrack at once, for checking it without listening. */
-export function renderSoundtrack(animation: Animation) {
-  const ctx = new OfflineAudioContext(1, Math.ceil(animation.duration * 44100), 44100);
+export function renderSoundtrack(animation: Animation, sampleRate = 44100) {
+  const ctx = new OfflineAudioContext(1, Math.ceil(animation.duration * sampleRate), sampleRate);
   const { play } = desk(ctx);
   for (const event of soundEvents(animation)) play(event, event.at);
   return ctx.startRendering();

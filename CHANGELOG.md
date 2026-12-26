@@ -6,6 +6,12 @@ While the version starts with 0, a new minor version (0.6 to 0.7) can break exis
 
 ## [Unreleased]
 
+### Added
+
+- Sprites from PNG files: `import ship from './ship.png?sprite'`, or `'./walk.png?frame=16x16&sprite'` for a sheet of frames, with the new `sprites` plugin in `pixelvid/vite`. In Node, `--import pixelvid/register` does the same, and `pixelvid/png` has the functions behind it. ([#39])
+- `pixelvid/motion`: `follow` moves things along a list of keys, with `easings` such as `bounce` and `elastic`. `wrap` brings things back on the other side, and `frameAt` picks the frame of a sprite. ([#38])
+- `pixelvid/particles`: `emit` draws bursts, streams and trails of particles, with `smoke`, `sparks`, `dust` and `confetti` ready-made. `fall` draws weather, with `snow` and `rain`, and things that rise, with `embers` and `bubbles`. ([#38])
+
 ## [0.8.1] - 2026-12-25
 
 ### Changed
@@ -124,3 +130,5 @@ The first release.
 [#30]: https://github.com/chrispappas/pixelvid/pull/30
 [#31]: https://github.com/chrispappas/pixelvid/pull/31
 [#35]: https://github.com/chrispappas/pixelvid/pull/35
+[#38]: https://github.com/chrispappas/pixelvid/pull/38
+[#39]: https://github.com/chrispappas/pixelvid/pull/39

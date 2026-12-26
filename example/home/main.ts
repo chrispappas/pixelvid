@@ -4,6 +4,7 @@ import thumbnail from '../frog.ts?thumbnail';
 import jungle from '../jungle.ts?thumbnail';
 import landing from '../landing.ts?thumbnail';
 import newt from '../newt.ts?thumbnail';
+import sled from '../sled.ts?thumbnail';
 import Carousel from './Carousel.vue';
 import { drawLogo } from './logo.ts';
 import stars from '../bench/videos/parallax-stars.ts?thumbnail';
@@ -43,6 +44,12 @@ createApp(Carousel, {
       blurb: 'Two newts made of limbs and curls. Each frame is worked out from their joints once, then kept.',
       thumbnail: newt,
       load: () => import('../newt.ts'),
+    },
+    {
+      title: 'Downhill penguin',
+      blurb: 'A sled, one good jump and a party. The snow, smoke, sparks and confetti are ready-made particles.',
+      thumbnail: sled,
+      load: () => import('../sled.ts'),
     },
   ],
 }).mount('#video');

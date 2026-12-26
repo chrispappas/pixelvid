@@ -1,6 +1,8 @@
 // Runs against the built package, through the same entry points as everyone else.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { inflateSync } from 'node:zlib';
 import {
@@ -50,7 +52,9 @@ import {
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { PixelPlayer as ReactPlayer } from 'pixelvid/react';
+import { thumbnails } from 'pixelvid/vite';
 import { PixelPlayer as VuePlayer } from 'pixelvid/vue';
+import { createServer } from 'vite';
 import { createSSRApp } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { Playback, textAt } from '../dist/playback.js';
@@ -180,6 +184,60 @@ function fakeCanvas() {
     );
   return { canvas: canvas as unknown as HTMLCanvasElement, rows };
 }
+
+test('PixelCanvas goes back to the saved color, and enlarges and copies pictures exactly', () => {
+  const canvas = new PixelCanvas(3, 2);
+  canvas.fillStyle = '#ff0000';
+  canvas.save();
+  canvas.fillStyle = '#00ff00';
+  canvas.fillRect(0, 0, 1, 1);
+  canvas.restore();
+  canvas.fillRect(1, 0, 2, 1);
+  const [red, green, black] = ['#ff0000', '#00ff00', '#000000'];
+  assert.deepEqual(pixels(canvas), [
+    [green, red, red],
+    [black, black, black],
+  ]);
+
+  const copy = new PixelCanvas(6, 4);
+  copy.draw(canvas, 0, 0, 3, 2, 0, 0, 2);
+  assert.ok(copy.png().equals(canvas.png(2)));
+});
+
+test('the dev server only runs files for thumbnails that are imported', async () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'pixelvid-')));
+  const ran = globalThis as { thumbnailsRan?: string[] };
+  ran.thumbnailsRan = [];
+  const file = (name: string) =>
+    `globalThis.thumbnailsRan.push('${name}');
+     export default { width: 1, height: 1, thumbnail: 0, duration: 1, scenes: [{ seconds: 1, draw() {} }] };`;
+  writeFileSync(join(root, 'package.json'), '{ "type": "module" }');
+  writeFileSync(join(root, 'secret.js'), file('secret'));
+  writeFileSync(join(root, 'video.js'), file('video'));
+  writeFileSync(join(root, 'main.js'), "import url from './video.js?thumbnail'; console.log(url);");
+  const server = await createServer({
+    configFile: false,
+    root,
+    logLevel: 'silent',
+    plugins: [thumbnails()],
+    optimizeDeps: { noDiscovery: true },
+    server: { middlewareMode: true, ws: false, watch: null },
+  });
+  try {
+    const { client } = server.environments;
+    for (const url of ['/secret.js?thumbnail', `/@fs${root}/secret.js?thumbnail`])
+      await assert.rejects(client.transformRequest(url), /Nothing imports/);
+    assert.deepEqual(ran.thumbnailsRan, []);
+    await client.transformRequest('/main.js');
+    const image = await client.transformRequest('/video.js?thumbnail');
+    assert.match(image!.code, /data:image\/png/);
+    assert.deepEqual(ran.thumbnailsRan, ['video']);
+  } finally {
+    await server.close();
+    rmSync(root, { recursive: true });
+    delete ran.thumbnailsRan;
+  }
+});
 
 test('sprite draws neighbors of the same color as one rectangle', () => {
   const rects: unknown[] = [];
@@ -814,6 +872,25 @@ test('a limb is as thick as its joints, tapers, and has round ends', () => {
   assert.ok(!filled.has('-4,-4'));
   const dot = covered(limb({ x: 3, y: 3, r: 0 }));
   assert.deepEqual([...dot], ['3,3']);
+});
+
+test('a limb fills every pixel nearer to it than its edge, and no others', () => {
+  for (let n = 0; n < 60; n++) {
+    const random = (i: number) => noise(n * 20 + i);
+    const joints = Array.from({ length: 1 + (n % 4) }, (_, i) => ({
+      x: random(i) * 30,
+      y: random(i + 5) * 20,
+      r: random(i + 10) * 6,
+    }));
+    const shape = limb(...joints);
+    const inside: string[] = [];
+    for (let y = shape.top; y <= shape.bottom; y++)
+      for (let x = -10; x < 45; x++) {
+        const at = shape.facing!(x, y);
+        if (at.x * at.x + at.y * at.y < 1) inside.push(`${x},${y}`);
+      }
+    assert.deepEqual([...covered(shape)].sort(), inside.sort());
+  }
 });
 
 test('a curl passes through its joints, on a bend instead of a corner', () => {

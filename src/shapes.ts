@@ -85,6 +85,17 @@ export function ring(cx: number, cy: number, rx: number, ry: number, thickness =
 /** A point with the radius of the limb there. */
 export type Joint = Point & { r: number };
 
+/** The length of an arrow, squared: enough to compare two, and much faster than `Math.hypot`. */
+const squared = ({ x, y }: Point) => x * x + y * y;
+
+/** Which way a pixel is from the middle of a limb between two joints, and how far: a length of 1 is the edge. */
+function fromMiddle(a: Joint, b: Joint, x: number, y: number): Point {
+  const [dx, dy] = [b.x - a.x, b.y - a.y];
+  const along = Math.min(1, Math.max(0, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+  const r = a.r + (b.r - a.r) * along + 0.5;
+  return { x: (x - a.x - dx * along) / r, y: (y - a.y - dy * along) / r };
+}
+
 /**
  * An arm, leg, neck or body: a round-ended line through the joints, as thick as each one's radius and tapering
  * between them. A radius of `r` is `2 * r + 1` pixels across, as in `circle`. Joints can be between pixels, so a
@@ -93,28 +104,31 @@ export type Joint = Point & { r: number };
 export function limb(...joints: Joint[]): Shape {
   const left = Math.floor(Math.min(...joints.map((j) => j.x - j.r)));
   const right = Math.ceil(Math.max(...joints.map((j) => j.x + j.r)));
+  const parts = joints.length > 1 ? joints.slice(1).map((b, i) => [joints[i], b]) : joints.map((only) => [only, only]);
   /** How far a pixel is from the middle of the limb, and which way: a length of 1 is the edge. */
   const facing = (x: number, y: number) => {
     let best = { x: Infinity, y: Infinity };
-    joints.forEach((a, i) => {
-      if (i === joints.length - 1 && i > 0) return;
-      const b = joints[i + 1] ?? a;
-      const [dx, dy] = [b.x - a.x, b.y - a.y];
-      const along = Math.min(1, Math.max(0, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1)));
-      const r = a.r + (b.r - a.r) * along + 0.5;
-      const at = { x: (x - a.x - dx * along) / r, y: (y - a.y - dy * along) / r };
-      if (Math.hypot(at.x, at.y) < Math.hypot(best.x, best.y)) best = at;
-    });
+    for (const [a, b] of parts) {
+      const at = fromMiddle(a, b, x, y);
+      if (squared(at) < squared(best)) best = at;
+    }
     return best;
   };
   return {
     top: Math.floor(Math.min(...joints.map((j) => j.y - j.r))),
     bottom: Math.ceil(Math.max(...joints.map((j) => j.y + j.r))),
-    row: (y) =>
-      runs(left, right, (x) => {
-        const at = facing(x, y);
-        return at.x * at.x + at.y * at.y < 1;
-      }),
+    row(y) {
+      const filled = new Uint8Array(right - left + 1);
+      for (const [a, b] of parts) {
+        // Only the pixels this part could reach, which makes long limbs many times faster.
+        const reach = Math.max(a.r, b.r) + 0.5;
+        if (y < Math.min(a.y, b.y) - reach || y > Math.max(a.y, b.y) + reach) continue;
+        const to = Math.min(right, Math.ceil(Math.max(a.x, b.x) + reach));
+        for (let x = Math.max(left, Math.floor(Math.min(a.x, b.x) - reach)); x <= to; x++)
+          if (!filled[x - left] && squared(fromMiddle(a, b, x, y)) < 1) filled[x - left] = 1;
+      }
+      return runs(left, right, (x) => filled[x - left] === 1);
+    },
     facing,
   };
 }
@@ -171,9 +185,7 @@ export function joined(...shapes: Shape[]): Shape {
     // Whichever shape the pixel is deepest inside.
     facing: solid.length
       ? (x, y) =>
-          solid
-            .map((shape) => shape.facing!(x, y))
-            .reduce((best, at) => (Math.hypot(at.x, at.y) < Math.hypot(best.x, best.y) ? at : best))
+          solid.map((shape) => shape.facing!(x, y)).reduce((best, at) => (squared(at) < squared(best) ? at : best))
       : undefined,
   };
 }

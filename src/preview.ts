@@ -76,7 +76,8 @@ export function preview(animation: Animation, { times, columns = 3, scale = 2 }:
   const frames = moments.map(frame);
   // Backwards, so anything remembered from the frame before shows up.
   for (let i = moments.length - 1; i >= 0; i--) {
-    if (!frame(moments[i]).png().equals(frames[i].png()))
+    // The pixels themselves, because making a PNG takes far longer than drawing the frame.
+    if (!frame(moments[i])['pixels'].equals(frames[i]['pixels']))
       problems.add(`${at(moments[i])}: the same moment drew two different frames`);
   }
 

@@ -35,6 +35,7 @@ The players need React 19 or Vue 3.5, and the thumbnail plugin needs Vite 8. Ins
 | `pixelvid/sounds`                                             | Ready-made sound effects                                                   |
 | `pixelvid/shapes`                                             | Circles, polygons, lines, shaded spheres and boxes, built from rectangles  |
 | `pixelvid/react` or `pixelvid/vue`, and `pixelvid/player.css` | The player                                                                 |
+| `pixelvid/motion`, `pixelvid/particles`                       | Paths and easings; smoke, sparks, confetti and weather                     |
 | `pixelvid/vite`, `pixelvid/thumbnail`                         | The plugin that draws thumbnails during the build, and its types           |
 | `pixelvid/canvas`                                             | A small canvas for Node that saves PNG files                               |
 | `pixelvid/preview`                                            | Draws moments of a video in one picture and lists likely mistakes, in Node |

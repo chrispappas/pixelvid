@@ -1,5 +1,6 @@
 // Scenes, frames and drawing helpers. The screen is tiny and the browser scales it up.
 import type { Sound } from './synth.ts';
+import { turned, type Grid } from './turn.ts';
 
 /** The size of the screen, unless an animation sets its own. */
 export const WIDTH = 256;
@@ -120,9 +121,34 @@ export type SpriteOptions = {
   scale?: number;
   /** Mirrors the art left to right, so one sprite can face either way. */
   flip?: boolean;
+  /**
+   * How far to turn it around the point at x, y, in degrees counterclockwise: 90 points something that faced right
+   * up. It's flipped first. Quarter turns are exact, and the rest redraw the art as neatly as its pixels allow.
+   */
+  turn?: number;
   /** Which point of the sprite goes at x, y: its middle (the default), its top left corner, or the middle of its bottom edge. */
   anchor?: 'center' | 'topleft' | 'feet';
 };
+
+/** Art that has been turned, as numbers. The art itself is the key, so that it's only read once. */
+const grids = new WeakMap<string[], { grid: Grid; letters: string[] }>();
+function readArt(art: string[]) {
+  let read = grids.get(art);
+  if (!read) {
+    const [width, height] = [art[0].length, art.length];
+    const letters = ['.'];
+    const pixels = new Int32Array(width * height);
+    art.forEach((row, y) => {
+      for (let x = 0; x < Math.min(width, row.length); x++) {
+        let color = letters.indexOf(row[x]);
+        if (color < 0) color = letters.push(row[x]) - 1;
+        pixels[y * width + x] = color;
+      }
+    });
+    grids.set(art, (read = { grid: { width, height, pixels }, letters }));
+  }
+  return read;
+}
 
 /** Draws pixel art written as text, centred on x, y unless `anchor` says otherwise. "." is empty. */
 export function sprite(
@@ -131,13 +157,22 @@ export function sprite(
   colors: Record<string, string>,
   x: number,
   y: number,
-  { scale = 1, flip = false, anchor = 'center' }: SpriteOptions = {},
+  { scale = 1, flip = false, turn = 0, anchor = 'center' }: SpriteOptions = {},
 ) {
   const columns = art[0].length;
   const width = columns * scale;
   const height = art.length * scale;
   const left = Math.round(anchor === 'topleft' ? x : x - width / 2);
   const top = Math.round(anchor === 'topleft' ? y : anchor === 'feet' ? y - height : y - height / 2);
+  if (turn % 360) {
+    const { grid, letters } = readArt(art);
+    const around =
+      anchor === 'topleft' ? { x: 0, y: 0 } : { x: columns / 2, y: art.length / (anchor === 'feet' ? 1 : 2) };
+    turned(grid, turn, around, flip ? columns / 2 : undefined, (color, dx, dy, long) =>
+      rect(ctx, colors[letters[color]], left + dx * scale, top + dy * scale, long * scale, scale),
+    );
+    return;
+  }
   art.forEach((row, dy) => {
     // Neighbors of the same color are drawn as one rectangle.
     for (let from = 0, to = 0; from < row.length; from = to) {

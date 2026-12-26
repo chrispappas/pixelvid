@@ -1,6 +1,7 @@
 import { pickTheme } from '../theme.ts';
 import { createApp } from 'vue';
 import thumbnail from '../frog.ts?thumbnail';
+import airmail from '../airmail.ts?thumbnail';
 import jungle from '../jungle.ts?thumbnail';
 import landing from '../landing.ts?thumbnail';
 import newt from '../newt.ts?thumbnail';
@@ -58,6 +59,12 @@ createApp(Carousel, {
         'From a lake at sunset, through snow and a tunnel, to the city. Ready-made scenery and light do most of it.',
       thumbnail: train,
       load: () => import('../train.ts'),
+    },
+    {
+      title: 'Airmail',
+      blurb: 'A plane loops the loop and drops a crate. Each is drawn once, then turned to any angle, pixel by pixel.',
+      thumbnail: airmail,
+      load: () => import('../airmail.ts'),
     },
   ],
 }).mount('#video');

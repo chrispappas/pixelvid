@@ -58,6 +58,13 @@ export function follow<K extends Key>(keys: K[], t: number) {
   return place as { [Name in Exclude<keyof K, keyof Key>]: number };
 }
 
+/**
+ * Which way it is from one point to another, in degrees: 0 is right and 90 is up, like `turn` for sprites. To face the
+ * way something moves, pass where it is and where it will be a moment later.
+ */
+export const heading = (from: { x: number; y: number }, to: { x: number; y: number }) =>
+  (Math.atan2(from.y - to.y, to.x - from.x) * 180) / Math.PI;
+
 /** `n` kept from 0 up to `size` by starting over, for things that leave one side and come back on the other. */
 export const wrap = (n: number, size: number) => ((n % size) + size) % size;
 

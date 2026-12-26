@@ -14,10 +14,10 @@ While the version starts with 0, a new minor version (0.6 to 0.7) can break exis
 
 ### Changed
 
-- `preview` warns about scenes that flash more than three times in a second, which can cause seizures.
-- Both players cut between scenes, instead of moving the whole screen, for people who asked their device for less motion. Fades stay.
-- `PixelCanvas` draws faster, and seeking and unpausing with sound take less work.
-- The README explains that videos are code, and what to do before playing ones you didn't write.
+- `preview` warns about scenes that flash more than three times in a second, which can cause seizures. ([#40])
+- Both players cut between scenes, instead of moving the whole screen, for people who asked their device for less motion. Fades stay. ([#40])
+- `PixelCanvas` draws faster, and seeking and unpausing with sound take less work. ([#40])
+- The README explains that videos are code, and what to do before playing ones you didn't write. ([#40])
 
 ## [0.8.1] - 2026-12-25
 
@@ -139,3 +139,5 @@ The first release.
 [#35]: https://github.com/chrispappas/pixelvid/pull/35
 [#38]: https://github.com/chrispappas/pixelvid/pull/38
 [#39]: https://github.com/chrispappas/pixelvid/pull/39
+[#40]: https://github.com/chrispappas/pixelvid/pull/40
+[#41]: https://github.com/chrispappas/pixelvid/pull/41

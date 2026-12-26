@@ -27,6 +27,19 @@ export type Hiss = {
   flutter?: number;
 };
 
+/** Two seconds of noise for each audio context. Making it takes long enough to notice when someone drags the slider. */
+const noises = new WeakMap<BaseAudioContext, AudioBuffer>();
+function noiseFor(ctx: BaseAudioContext) {
+  let buffer = noises.get(ctx);
+  if (!buffer) {
+    buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const samples = buffer.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    noises.set(ctx, buffer);
+  }
+  return buffer;
+}
+
 /** One sound, starting at `when` on the audio clock. */
 export type Sound = (synth: Synth, when: number) => void;
 
@@ -41,9 +54,7 @@ export class Synth {
   constructor(ctx: BaseAudioContext, out: AudioNode) {
     this.ctx = ctx;
     this.out = out;
-    this.static = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-    const samples = this.static.getChannelData(0);
-    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    this.static = noiseFor(ctx);
   }
 
   private envelope(when: number, seconds: number, volume: number, attack: number) {

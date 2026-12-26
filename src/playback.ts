@@ -1,5 +1,5 @@
 // Everything the React and Vue players share: the clock, the sound, and what to show. They only add the markup.
-import { sceneAt, type Animation } from './animation.ts';
+import { sceneAt, type Animation, type Transition } from './animation.ts';
 import { transitionsAt } from './frame.ts';
 import { Painter } from './painter.ts';
 import { Soundtrack } from './soundtrack.ts';
@@ -17,6 +17,19 @@ export const icons = {
 export type IconName = keyof typeof icons;
 
 export type PlaybackState = { time: number; playing: boolean; muted: boolean };
+
+/** The same animation, but cutting between scenes instead of moving the whole screen. Fades stay, since nothing moves. */
+function calmer(animation: Animation): Animation {
+  const calm = (transition: Transition) =>
+    (typeof transition === 'string' ? transition : transition.type) === 'fade' ? transition : 'cut';
+  return {
+    ...animation,
+    transition: calm(animation.transition),
+    scenes: animation.scenes.map((scene) =>
+      scene.transition ? { ...scene, transition: calm(scene.transition) } : scene,
+    ),
+  };
+}
 
 /** Plays an animation's clock and sound, starting right away. It runs for as long as something is subscribed. */
 export class Playback {
@@ -42,7 +55,9 @@ export class Playback {
   loop = false;
 
   constructor(animation: Animation, audio: AudioContext, muted: boolean) {
-    this.animation = animation;
+    // For people who asked their device for less movement.
+    const calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    this.animation = calm ? calmer(animation) : animation;
     this.audio = audio;
     this.soundtrack = new Soundtrack(audio, animation);
     this.state = { time: 0, playing: true, muted };

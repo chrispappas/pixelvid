@@ -1,6 +1,7 @@
 /// <reference types="node" />
 import { rect, sceneAt, type Animation } from './animation.ts';
 import { PixelCanvas } from './canvas.ts';
+import { findFlashes } from './flashes.ts';
 import { drawFrame, transitionsAt } from './frame.ts';
 import { textAt } from './playback.ts';
 import { soundEvents } from './soundtrack.ts';
@@ -80,6 +81,11 @@ export function preview(animation: Animation, { times, columns = 3, scale = 2 }:
     if (!frame(moments[i])['pixels'].equals(frames[i]['pixels']))
       problems.add(`${at(moments[i])}: the same moment drew two different frames`);
   }
+
+  for (const { index, time } of findFlashes(animation))
+    problems.add(
+      `Scene ${index + 1}: it flashes more than 3 times in a second, from ${time.toFixed(1)}s into the video, which can cause seizures. Make the flashes slower, smaller or fainter`,
+    );
 
   const rows = Math.ceil(moments.length / columns);
   const sheet = new PixelCanvas(columns * (width + GAP) - GAP, rows * (height + GAP) - GAP);

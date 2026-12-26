@@ -6,6 +6,19 @@ While the version starts with 0, a new minor version (0.6 to 0.7) can break exis
 
 ## [Unreleased]
 
+### Changed
+
+- `limb` and `curl` draw many times faster, most of all long ones, with the same pixels. Shading and outlining them is faster too.
+- `preview` takes less time.
+
+### Fixed
+
+- `PixelCanvas.restore` brings back `fillStyle`, like a real canvas. Pictures made in Node could have different colors from the player.
+
+### Security
+
+- The `thumbnails` Vite plugin only runs files that your own code imports with `?thumbnail`. Before, anyone who could reach the dev server, including other websites open in your browser, could make it run any script on your computer whose path they knew. Built sites were not affected.
+
 ## [0.8.0] - 2026-12-25
 
 ### Added

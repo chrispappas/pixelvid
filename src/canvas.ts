@@ -8,7 +8,7 @@ export class PixelCanvas {
   readonly height: number;
   private pixels: Buffer;
   private view = { x: 0, y: 0, scaleX: 1, scaleY: 1 };
-  private saved: (typeof this.view)[] = [];
+  private saved: [string, typeof this.view][] = [];
 
   constructor(width: number, height: number) {
     this.width = width;
@@ -17,10 +17,11 @@ export class PixelCanvas {
   }
 
   save() {
-    this.saved.push({ ...this.view });
+    this.saved.push([this.fillStyle, { ...this.view }]);
   }
   restore() {
-    this.view = this.saved.pop() ?? this.view;
+    const last = this.saved.pop();
+    if (last) [this.fillStyle, this.view] = last;
   }
   translate(x: number, y: number) {
     this.view.x += x * this.view.scaleX;
@@ -55,12 +56,18 @@ export class PixelCanvas {
 
   /** Copies part of another canvas onto this one, with each pixel `size` pixels wide. */
   draw(art: PixelCanvas, fromX: number, fromY: number, w: number, h: number, x: number, y: number, size: number) {
-    for (let dy = 0; dy < h; dy++)
-      for (let dx = 0; dx < w; dx++) {
-        const at = ((fromY + dy) * art.width + fromX + dx) * 3;
-        this.fillStyle = `#${art.pixels.toString('hex', at, at + 3)}`;
-        this.fillRect(x + dx * size, y + dy * size, size, size);
+    for (let dy = 0; dy < h; dy++) {
+      const start = ((fromY + dy) * art.width + fromX) * 3;
+      const row = art.pixels.toString('hex', start, start + w * 3);
+      const colorAt = (dx: number) => row.slice(dx * 6, dx * 6 + 6);
+      // Neighbors of the same color are drawn as one rectangle.
+      for (let from = 0, to = 0; from < w; from = to) {
+        const color = colorAt(from);
+        while (to < w && colorAt(to) === color) to++;
+        this.fillStyle = `#${color}`;
+        this.fillRect(x + from * size, y + dy * size, (to - from) * size, size);
       }
+    }
   }
 
   /** The picture as a PNG file, with each pixel enlarged to `size` x `size`. */
@@ -82,11 +89,11 @@ export class PixelCanvas {
     header.set([8, 2], 8); // 8 bits per channel, RGB
     const rowLength = 1 + width * 3; // each row starts with a filter byte, left at 0
     const rows = Buffer.alloc(rowLength * height);
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        const from = (Math.floor(y / size) * this.width + Math.floor(x / size)) * 3;
-        this.pixels.copy(rows, y * rowLength + 1 + x * 3, from, from + 3);
-      }
+    for (let y = 0; y < this.height; y++) {
+      const start = y * size * rowLength;
+      for (let x = 0; x < width * 3; x++)
+        rows[start + 1 + x] = this.pixels[(y * this.width + Math.floor(x / 3 / size)) * 3 + (x % 3)];
+      for (let copy = 1; copy < size; copy++) rows.copy(rows, start + copy * rowLength, start, start + rowLength);
     }
     return Buffer.concat([
       Buffer.from('89504e470d0a1a0a', 'hex'),

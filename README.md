@@ -39,6 +39,7 @@ The players need React 19 or Vue 3.5, and the thumbnail plugin needs Vite 8. Ins
 | `pixelvid/vite`, `pixelvid/thumbnail`                         | The plugin that draws thumbnails during the build, and its types           |
 | `pixelvid/vite`, `pixelvid/sprite`                            | The plugin that turns PNG files into sprites, and its types                |
 | `pixelvid/register`, `pixelvid/png`                           | The same for Node, and the functions behind it                             |
+| `pixelvid/export`                                             | Saves a video as an MP4 file, in the browser                               |
 | `pixelvid/canvas`                                             | A small canvas for Node that saves PNG files                               |
 | `pixelvid/preview`                                            | Draws moments of a video in one picture and lists likely mistakes, in Node |
 
@@ -525,6 +526,36 @@ const canvas = new PixelCanvas(rocket.width, rocket.height);
 drawFrame(canvas, rocket, 2.5);
 writeFileSync('rocket.png', canvas.png(4)); // each pixel becomes 4x4
 ```
+
+## Save it as an MP4
+
+To share a video where code can't run, such as in slides or on social media, make a file of it in the browser:
+
+```ts
+// save.ts
+import { exportVideo } from 'pixelvid/export';
+import video from './rocket.ts';
+
+export async function save(button: HTMLButtonElement) {
+  const file = await exportVideo(video, {
+    onProgress: (done) => (button.textContent = `${Math.floor(done * 100)}%`),
+  });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(file);
+  link.download = 'rocket.mp4';
+  link.click();
+}
+```
+
+It has the captions, labels, music and effects, and it's usually ready in less time than the video takes to play. All of these are optional:
+
+- `scale` is how wide each pixel of the art is. It's the biggest even number that fits in 1920x1080 if left out. Video keeps color at half the size, so odd numbers blur the edges between colors a little.
+- `fps` is 30 if left out. `bitrate` is the bits a second for the picture.
+- `font` is the CSS name of a font. It's the page's `--pixelvid-font` if left out.
+- `sound: false` leaves out the sound.
+- `signal`, from an `AbortController`, stops it.
+
+It uses the browser's own encoders, on a page with HTTPS or on localhost. The picture is H.264 where the browser has it, and VP9 where it doesn't. The sound is AAC or Opus in the same way, and some programs can't play Opus in an MP4: if a file comes out silent, make it again in another browser.
 
 ## Use it with an AI agent
 

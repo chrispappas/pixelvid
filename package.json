@@ -43,6 +43,7 @@
     "./vite": "./dist/vite.js",
     "./canvas": "./dist/canvas.js",
     "./preview": "./dist/preview.js",
+    "./export": "./dist/export.js",
     "./png": "./dist/png.js",
     "./register": "./dist/register.js",
     "./sprite": {

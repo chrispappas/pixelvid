@@ -199,6 +199,8 @@ For games: `controls={false}` hides the control bar and click-to-pause, `loop` r
 
 For thumbnails, add `thumbnails()` from `pixelvid/vite` to the Vite plugins and `pixelvid/thumbnail` to `types` in `tsconfig.json`. Then `import url from './flower.ts?thumbnail'`.
 
+To save a video as a file, `exportVideo(video, { scale?, fps?, font?, sound?, bitrate?, onProgress?, signal? })` from `pixelvid/export` gives back an MP4 as a `Blob`, with the text and sound. It only works in a browser. Keep `scale` even.
+
 ## Check your work
 
 Look at the frames before saying a video is done. This needs no browser, only Node 22.18 or newer:

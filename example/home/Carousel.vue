@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { Animation } from 'pixelvid';
-import { ref } from 'vue';
+import { onUnmounted, ref } from 'vue';
 import Video from '../vue/Video.vue';
+import { save } from './save.ts';
 
 export type Slide = { title: string; blurb: string; thumbnail: string; load: () => Promise<{ default: Animation }> };
 
@@ -15,6 +16,28 @@ function ended() {
     index.value++;
   }
 }
+/** What the save button says while it works, or when it can't. */
+const saving = ref('');
+let stopSaving: AbortController | undefined;
+async function saveVideo() {
+  if (stopSaving) return stopSaving.abort();
+  stopSaving = new AbortController();
+  const { title, load } = props.slides[index.value];
+  saving.value = 'Saving… 0%';
+  try {
+    await save(
+      title,
+      load,
+      (done) => (saving.value = `Saving… ${Math.floor(done * 100)}% (cancel)`),
+      stopSaving.signal,
+    );
+    saving.value = '';
+  } catch (error) {
+    saving.value = stopSaving.signal.aborted ? '' : (error as Error).message;
+  }
+  stopSaving = undefined;
+}
+onUnmounted(() => stopSaving?.abort());
 /** Picking a video by hand shows its poster instead. */
 function show(i: number) {
   started.value = false;
@@ -51,5 +74,6 @@ function show(i: number) {
         @click="show(i)"
       />
     </div>
+    <button type="button" class="carousel-save" @click="saveVideo">{{ saving || 'Save as MP4' }}</button>
   </section>
 </template>

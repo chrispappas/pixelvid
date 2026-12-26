@@ -6,6 +6,8 @@ While the version starts with 0, a new minor version (0.6 to 0.7) can break exis
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-26
+
 ### Added
 
 - `exportVideo` in the new `pixelvid/export` saves a video as an MP4 file in the browser, with its text and sound. ([#41])
@@ -119,7 +121,8 @@ The first release.
 - `PixelCanvas` (`pixelvid/canvas`), which saves frames as PNGs in Node, and `preview` (`pixelvid/preview`), which draws a video's moments in one picture and checks it for mistakes.
 - A guide for AI agents, in `skills/pixelvid`.
 
-[Unreleased]: https://github.com/chrispappas/pixelvid/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/chrispappas/pixelvid/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/chrispappas/pixelvid/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/chrispappas/pixelvid/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/chrispappas/pixelvid/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/chrispappas/pixelvid/compare/v0.6.0...v0.7.0

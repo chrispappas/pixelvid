@@ -9,7 +9,9 @@ export type BenchVideo = {
   load: () => Promise<{ default: Animation }>;
 };
 
-// Ordered by increasing complexity. Add new videos here.
+// Ordered by when they were added, mostly from easy to hard. Add new videos at the end, and don't change old ones:
+// their results wouldn't compare with those of earlier releases. A new video can use new features. The runner leaves
+// it out for a release that doesn't have them.
 export const videos: BenchVideo[] = [
   {
     id: 'hello-world',
@@ -60,5 +62,33 @@ export const videos: BenchVideo[] = [
     level: 7,
     description: 'Six creatures made of limbs, shaded and outlined again on every frame.',
     load: () => import('./shaded-limbs.ts'),
+  },
+  {
+    id: 'baked-crowd',
+    name: 'Baked crowd',
+    level: 8,
+    description: '150 walkers from baked frames, half of them flipped and a third recolored.',
+    load: () => import('./baked-crowd.ts'),
+  },
+  {
+    id: 'particle-storm',
+    name: 'Particle storm',
+    level: 9,
+    description: 'About 2,500 particles: snow, rain, bubbles, smoke, a trail of sparks, and confetti that lands.',
+    load: () => import('./particle-storm.ts'),
+  },
+  {
+    id: 'scrolling-scenery',
+    name: 'Scrolling scenery',
+    level: 10,
+    description: 'Stars, clouds, mountains and a city reflected in water, behind two banks of trees.',
+    load: () => import('./scrolling-scenery.ts'),
+  },
+  {
+    id: 'lights-out',
+    name: 'Lights out',
+    level: 11,
+    description: 'Eight flickering lamps in the dark, four beams, and dithering over the whole screen.',
+    load: () => import('./lights-out.ts'),
   },
 ];

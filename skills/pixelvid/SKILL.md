@@ -13,10 +13,10 @@ The types in `node_modules/pixelvid/dist/*.d.ts` are the exact reference. The RE
 
 1. **The same `t` must always draw the same frame.** `t` is seconds since the _scene_ began. Work out everything from `t`. No `Math.random()` (use `noise(n)`), no `Date`, no variables that change between frames.
 2. **Paint the whole screen every frame**, starting with a background `rect`. Nothing is cleared for you.
-3. **Draw only with `rect` and `sprite`**, plus `ctx.save`, `restore`, `translate` and `scale`, or the shapes in `pixelvid/shapes`, which are built from them. The `Ctx` type has nothing else: no paths, arcs, rotation, gradients, images or `globalAlpha`. PNG files can be [imported as sprites](#layout). Fake see-through light with in-between colors.
+3. **Draw only with `rect` and `sprite`**, plus `ctx.save`, `restore`, `translate` and `scale`, or the shapes in `pixelvid/shapes`, which are built from them. The `Ctx` type has nothing else: no paths, arcs, rotation, gradients, images or `globalAlpha`. PNG files can be [imported as sprites](#layout). For light and shade, use [`pixelvid/light`](#light).
 4. **Never draw text as art.** Use `caption` and `labels`.
 5. **Enlarge by whole numbers only.** `translate` by whole pixels: round first, because only `rect` and `sprite` round for you. `scale(-1, 1)` flips.
-6. **Write colors as `#rrggbb`.** Thumbnails and Node previews reject anything else.
+6. **Write colors as `#rrggbb`**, or `#rrggbbaa` for see-through light. Thumbnails and Node previews reject anything else.
 
 ## A complete video
 
@@ -149,6 +149,29 @@ From `pixelvid/particles`. Use these instead of writing your own loops:
 - For a trail, pass a function of time in place of the point: `emit(ctx, trail, (at) => follow(path, at), t)`.
 - An emitter needs `colors` (gone through with age, or one each with `mixed: true`), `life` in seconds, and either `count` (a burst, or spread `over` some seconds) or `rate` a second (endless, or for `over` seconds). To turn a burst into a stream, set `count: undefined, rate: 20`. Optional: `angle` (0 is right, 90 is up), `spread` (360 is every way), `speed`, `drag`, `gravity`, `wind`, `sway`, `size` (a list grows and shrinks), `width` and `height` of the area they start in, `ground` (the y they land on), `seed`, and `draw(ctx, { x, y, age, index, color, size })` to draw a sprite for each. `life` and `speed` can be `[least, most]`.
 - `fall(ctx, snow, t)` draws weather that is already falling. Ready-made: `snow`, `rain`, and `embers` and `bubbles`, which rise. Change `count`, `speed`, `wind`, `size`, `colors`, `hollow` (rings, for bubbles) and, for rain, `length`. A `speed` below 0 goes up: `speed: [-10, -28]`. On a screen that isn't 256x144, pass its `width` and `height`. For depth, draw some before the characters and some after, with another `seed`.
+
+## Scenery
+
+From `pixelvid/scenery`. Use these for skies, land and water instead of writing your own loops. Draw from the far things to the near ones:
+
+- Land is a shape, to paint with `fill`: `hills({ y, height })`, `mountains({ y, height })` and `skyline({ y, height: [20, 50] })`. `y` is the lowest the top gets, and `height` is how far it rises above. Optional: `length` (how far apart, or how wide the buildings are), `scroll`, `bottom`, `x`, `width`, `seed`.
+- Each has `at(x)`, the y of its top, to stand things on, and `crest(depth)`, a shape along its top, for snow or grass. `mountains` also has `shade`, the side away from the light, and `skyline` has `windows(0.4)`, a shape of the windows with 4 in 10 lit.
+- For depth, give each layer its own `scroll`, faster the nearer it is: `t * 4`, `t * 12`, `t * 40`.
+- `scatter({ every, amount?, scroll? }, (x, index) => ...)` calls back for each thing along a layer. Give it the same `scroll` as the land. Vary things with `noise(index)`, never with `x`, which changes.
+- `pine(ctx, { trunk, leaves, snow? }, x, y, height)` and `tree(ctx, { trunk, leaves, snow? }, x, y, height, seed?)`, with the foot at x, y and `leaves` from darkest to lightest. They're kept after the first time, so use whole heights and a few seeds, not ones that change every frame.
+- `stars(ctx, { colors?, count?, twinkle?, scroll?, x?, y?, width?, height? }, t)` and `clouds(ctx, { colors?, count?, size?, speed?, y? }, t)`. Colors go from faint or dark to light. `cloud(x, y, width, seed?)` is one cloud, as a shape.
+- `water(ctx, { y, colors, glint?, reflect?, clear?, waves?, height? }, t)`. For a reflection, put the sky and land in a function, call it, and pass it as `reflect` too. Draw boats and the near bank after the water.
+- On a screen that isn't 256x144, pass `width` to all of them, and `bottom` to land.
+
+## Light
+
+From `pixelvid/light`. Draw light after the things it falls on. Colors go from the edge of the light to its middle:
+
+- `glow(ctx, ['#ffd07030', '#fff0c070'], x, y, rx, ry?)` around a lamp, a window or the moon. With a small `ry` it's a pool of light on the ground.
+- `beam(ctx, colors, { x, y, r }, { x, y, r }, { fade? })` is a spotlight, a headlight or a sunbeam. It fades out by its end. `fade: 0` keeps it bright.
+- `darkness(ctx, '#060818d0', [{ x, y, r }], { x?, y?, width?, height? })` makes it night, or a cave, apart from the lights. Draw it over the scene, then a small `glow` on each light. For a flame, multiply `r` by `flicker(t, seed)`.
+- `gradient(ctx, colors, x, y, w, h)` is a sky whose colors melt into each other from top to bottom. `fill(ctx, blend(colors, (x, y) => 0 to 1), shape)` does it in any direction.
+- `thin(shape, 0.3)` keeps 3 in 10 of a shape's pixels, for mist, fading or texture. `mix(a, b, 0.5)` is the color between two.
 
 ## Sound
 

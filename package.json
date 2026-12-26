@@ -37,6 +37,8 @@
     "./shapes": "./dist/shapes.js",
     "./motion": "./dist/motion.js",
     "./particles": "./dist/particles.js",
+    "./light": "./dist/light.js",
+    "./scenery": "./dist/scenery.js",
     "./react": "./dist/react.js",
     "./vue": "./dist/vue.js",
     "./player.css": "./dist/player.css",

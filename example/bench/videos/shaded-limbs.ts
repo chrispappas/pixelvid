@@ -2,7 +2,7 @@ import { animation, HEIGHT, rect, WIDTH } from 'pixelvid';
 import { curl, fill, joined, limb, outline, shadeSolid } from 'pixelvid/shapes';
 
 // Level 7: six creatures made of limbs, shaded and outlined again on every frame. A real video would use `bake`, so
-// this is about how fast the shapes themselves are. Only use shapes that the previous release has too.
+// this is about how fast the shapes themselves are.
 
 const colors = ['#1d5c63', '#2a8a86', '#3fb8a0', '#8fe6bd'];
 

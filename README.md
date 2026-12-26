@@ -36,6 +36,7 @@ The players need React 19 or Vue 3.5, and the thumbnail plugin needs Vite 8. Ins
 | `pixelvid/shapes`                                             | Circles, polygons, lines, shaded spheres and boxes, built from rectangles  |
 | `pixelvid/react` or `pixelvid/vue`, and `pixelvid/player.css` | The player                                                                 |
 | `pixelvid/motion`, `pixelvid/particles`                       | Paths and easings; smoke, sparks, confetti and weather                     |
+| `pixelvid/light`, `pixelvid/scenery`                          | Glows, beams and darkness; skies, land, cities, trees and water            |
 | `pixelvid/vite`, `pixelvid/thumbnail`                         | The plugin that draws thumbnails during the build, and its types           |
 | `pixelvid/vite`, `pixelvid/sprite`                            | The plugin that turns PNG files into sprites, and its types                |
 | `pixelvid/register`, `pixelvid/png`                           | The same for Node, and the functions behind it                             |
@@ -491,6 +492,59 @@ export default animation({
 
 Nothing is remembered between frames, so jumping to any moment shows the right picture. [`example/sled.ts`](example/sled.ts) uses all of it.
 
+## Light and scenery
+
+`pixelvid/scenery` draws places, and `pixelvid/light` lights them:
+
+```ts
+// lake.ts
+import { animation, noise, WIDTH, type Ctx } from 'pixelvid';
+import { glow, gradient } from 'pixelvid/light';
+import { hills, mountains, pine, scatter, stars, water } from 'pixelvid/scenery';
+import { circle, fill } from 'pixelvid/shapes';
+
+const LAKE = 96;
+const pines = { trunk: '#1a1a34', leaves: ['#14283c', '#1f3f50'], snow: '#9fb4dc' };
+
+function above(ctx: Ctx, t: number) {
+  gradient(ctx, ['#0b1030', '#2a2a60', '#7a4a80'], 0, 0, WIDTH, LAKE);
+  stars(ctx, { height: 70 }, t);
+  glow(ctx, ['#a8bcff28', '#d0dcff50'], 190, 50, 34);
+  fill(ctx, '#f4f2dc', circle(190, 50, 8));
+  const peaks = mountains({ y: 92, height: 44, scroll: t * 2, bottom: LAKE });
+  fill(ctx, '#4a4a80', peaks);
+  fill(ctx, '#363868', peaks.shade);
+  fill(ctx, '#d4dcf8', peaks.crest(6));
+}
+
+export default animation({
+  scenes: [
+    {
+      seconds: 6,
+      draw(ctx, t) {
+        above(ctx, t);
+        water(ctx, { y: LAKE, colors: ['#4a3a70', '#141838'], glint: '#c8d0ff', reflect: (to) => above(to, t) }, t);
+        // The bank moves faster than the mountains, because it's nearer. The trees move with it.
+        const scroll = t * 24;
+        const bank = hills({ y: 136, height: 14, scroll });
+        fill(ctx, '#0e1626', bank);
+        scatter({ every: 26, amount: 0.7, scroll }, (x, i) => pine(ctx, pines, x, bank.at(x) + 1, 24 + noise(i) * 16));
+      },
+    },
+  ],
+});
+```
+
+- `hills`, `mountains` and `skyline` are shapes, so paint them with `fill`. `y` is the lowest their tops get, `height` is how far they rise above it, and `scroll` is how far they have moved. `at(x)` is the y of the top at x, to stand things on. `crest(depth)` is the top of them, for snow or grass. Mountains have a `shade` side, and a skyline has `windows(0.4)`, with 4 in 10 of the lights on.
+- `scatter(options, draw)` calls `draw(x, index)` for each thing along a layer. `pine` and `tree` stand on x, y.
+- `clouds` drift, `stars` twinkle, and `cloud` is a single one, as a shape.
+- `water` can show what's above it, upside down and in waves. Put your sky and land in a function, call it, and pass it again as `reflect`.
+- `glow(ctx, colors, x, y, rx, ry?)` is light around something, and `beam(ctx, colors, from, to)` is a spotlight or a headlight. `from` and `to` are `{ x, y, r }`. Their colors go from the edge to the middle. See-through ones, such as `#ffd07040`, light up what's behind them.
+- `darkness(ctx, '#060818d0', lights)` covers the scene in the dark, apart from a hole around each `{ x, y, r }`. Multiply `r` by `flicker(t)` for a flame.
+- `gradient` is like `bands`, with colors that melt into each other. `fill(ctx, blend(colors, at), shape)` does that in any direction, `thin(shape, 0.3)` keeps 3 in 10 of a shape's pixels, and `mix(a, b, 0.5)` is the color between two.
+
+[`example/train.ts`](example/train.ts) uses all of it, for a train that goes from a lake at sunset, through snow and a tunnel, to a city.
+
 ## Sound
 
 A sound is a function that asks a synthesizer for tones and hisses. `when` is its start time:
@@ -581,7 +635,7 @@ The package comes with a guide for coding agents, [`skills/pixelvid/SKILL.md`](s
 
 ## Benchmarks
 
-[The benchmark page](https://chrispappas.github.io/pixelvid/bench/) plays seven videos that get harder for the engine, from one label up to a rectangle for every pixel and shapes shaded on every frame. For each one it shows:
+[The benchmark page](https://chrispappas.github.io/pixelvid/bench/) plays eleven videos, most of them harder on the engine than a real one: a rectangle for every pixel, shapes shaded on every frame, thousands of particles, and scenery and light over the whole screen. For each one it shows:
 
 - a live frame-rate meter
 - the frame rate and slowest 5% of draw times
@@ -592,12 +646,12 @@ A summary and charts collect them at the bottom. Run it in your own browser with
 
 ### Compare releases
 
-`npm run bench` plays the same videos in headless Chromium with this checkout and with the previous release, taking turns, five times each. It writes the medians to `bench/results/<version>.json`. Machines differ and CI is noisy, so the number to trust is how each release compares with the one before it, measured together. The page's history chart chains those comparisons across releases.
+`npm run bench` plays the same videos in headless Chromium with this checkout and with the previous release, taking turns, five times each. It writes the medians to `bench/results/<version>.json`. Machines differ and CI is noisy, so the number to trust is how each release compares with the one before it, measured together. The page's history chart chains those comparisons across releases. A video that needs something the earlier release doesn't have is timed on its own, and compared from the next release on.
 
 | Option             |                                                                                                                                                      |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--baseline 0.1.0` | Compare with a chosen release, or `none` to skip the comparison                                                                                      |
-| `--runs 3`         | Fewer runs are quicker but noisier. A full run takes about 10 minutes                                                                                |
+| `--runs 3`         | Fewer runs are quicker but noisier. A full run takes about 15 minutes                                                                                |
 | `--only plasma`    | Only some videos, by id, separated by commas                                                                                                         |
 | `--gpu --out file` | Draw with your graphics card, and save the results somewhere else. Without it, everything is drawn by the processor, so that machines compare better |
 

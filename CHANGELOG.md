@@ -6,6 +6,8 @@ While the version starts with 0, a new minor version (0.6 to 0.7) can break exis
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-26
+
 ### Added
 
 - `turn` for `sprite` and for pictures made with `bake`: turns them to any angle, in whole pixels. `heading` in `pixelvid/motion` says which way something is moving, to face it that way. ([#45])
@@ -127,7 +129,8 @@ The first release.
 - `PixelCanvas` (`pixelvid/canvas`), which saves frames as PNGs in Node, and `preview` (`pixelvid/preview`), which draws a video's moments in one picture and checks it for mistakes.
 - A guide for AI agents, in `skills/pixelvid`.
 
-[Unreleased]: https://github.com/chrispappas/pixelvid/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/chrispappas/pixelvid/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/chrispappas/pixelvid/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/chrispappas/pixelvid/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/chrispappas/pixelvid/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/chrispappas/pixelvid/compare/v0.7.0...v0.8.0

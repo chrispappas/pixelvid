@@ -13,7 +13,7 @@ The types in `node_modules/pixelvid/dist/*.d.ts` are the exact reference. The RE
 
 1. **The same `t` must always draw the same frame.** `t` is seconds since the _scene_ began. Work out everything from `t`. No `Math.random()` (use `noise(n)`), no `Date`, no variables that change between frames.
 2. **Paint the whole screen every frame**, starting with a background `rect`. Nothing is cleared for you.
-3. **Draw only with `rect` and `sprite`**, plus `ctx.save`, `restore`, `translate` and `scale`, or the shapes in `pixelvid/shapes`, which are built from them. The `Ctx` type has nothing else: no paths, arcs, rotation, gradients, images or `globalAlpha`. Fake see-through light with in-between colors.
+3. **Draw only with `rect` and `sprite`**, plus `ctx.save`, `restore`, `translate` and `scale`, or the shapes in `pixelvid/shapes`, which are built from them. The `Ctx` type has nothing else: no paths, arcs, rotation, gradients, images or `globalAlpha`. PNG files can be [imported as sprites](#layout). Fake see-through light with in-between colors.
 4. **Never draw text as art.** Use `caption` and `labels`.
 5. **Enlarge by whole numbers only.** `translate` by whole pixels: round first, because only `rect` and `sprite` round for you. `scale(-1, 1)` flips.
 6. **Write colors as `#rrggbb`.** Thumbnails and Node previews reject anything else.
@@ -101,6 +101,7 @@ export default animation({
 - The screen is 256x144 unless you pass `width` and `height`. `WIDTH` and `HEIGHT` are only those defaults. 0, 0 is the top left.
 - Write a sprite one row per line, so it looks like the picture, and put `// prettier-ignore` on the line above it. Otherwise formatters squash it onto one line. Frames of a sprite get the same treatment, with each frame split into rows.
 - `rect(ctx, color, x, y, w, h)` is placed by its top left corner. `sprite(ctx, rows, colors, x, y)` is placed by its **middle**. With an odd number of columns, the middle one starts at x. Its last argument takes `{ scale, flip, anchor }`: `scale: 3` draws each pixel 3x3, `flip: true` mirrors it so one sprite faces both ways, and `anchor: 'topleft'` or `'feet'` (the middle of the bottom edge) places it by another point.
+- For detailed sprites, import a PNG: `import walk from './walk.png?frame=32x32&sprite'`, then `sprite(ctx, frameAt(walk.frames, t, 8), walk.colors, x, y)`. Without `frame=32x32&`, use `ship.art` and `ship.colors`. It needs `sprites()` from `pixelvid/vite` in the Vite plugins, and `pixelvid/sprite` in `types` in `tsconfig.json`. Run the preview with `node --import pixelvid/register preview.ts`. PNG only, saved at one pixel for each pixel of the art.
 - `stack(...sprites)` lays sprites over one another by their top left corners, later ones on top, with `.` letting lower ones show through. Build a character from a body and swappable legs this way.
 - A caption covers the **top 34 pixels**, so keep action below y = 34. Leave `caption` out for a title scene.
 - The player's controls cover about the bottom 15 pixels, or nearly 30 on a phone, while someone points at it. Don't put anything vital there.

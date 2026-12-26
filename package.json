@@ -23,7 +23,8 @@
   "bugs": "https://github.com/chrispappas/pixelvid/issues",
   "type": "module",
   "sideEffects": [
-    "**/*.css"
+    "**/*.css",
+    "./dist/register.js"
   ],
   "files": [
     "dist",
@@ -42,6 +43,11 @@
     "./vite": "./dist/vite.js",
     "./canvas": "./dist/canvas.js",
     "./preview": "./dist/preview.js",
+    "./png": "./dist/png.js",
+    "./register": "./dist/register.js",
+    "./sprite": {
+      "types": "./dist/sprite.d.ts"
+    },
     "./thumbnail": {
       "types": "./dist/thumbnail.d.ts"
     },

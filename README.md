@@ -37,6 +37,8 @@ The players need React 19 or Vue 3.5, and the thumbnail plugin needs Vite 8. Ins
 | `pixelvid/react` or `pixelvid/vue`, and `pixelvid/player.css` | The player                                                                 |
 | `pixelvid/motion`, `pixelvid/particles`                       | Paths and easings; smoke, sparks, confetti and weather                     |
 | `pixelvid/vite`, `pixelvid/thumbnail`                         | The plugin that draws thumbnails during the build, and its types           |
+| `pixelvid/vite`, `pixelvid/sprite`                            | The plugin that turns PNG files into sprites, and its types                |
+| `pixelvid/register`, `pixelvid/png`                           | The same for Node, and the functions behind it                             |
 | `pixelvid/canvas`                                             | A small canvas for Node that saves PNG files                               |
 | `pixelvid/preview`                                            | Draws moments of a video in one picture and lists likely mistakes, in Node |
 
@@ -311,6 +313,35 @@ No font is included. Text is drawn at multiples of 9 pixels, which suits pixel f
 - In a game, with a looping title screen and a cutscene the code waits for: [`example/game/Game.tsx`](example/game/Game.tsx)
 
 They're [live here](https://chrispappas.github.io/pixelvid/). To run them yourself, clone this repository and run `npm install`, then `npm run example`.
+
+## Sprites from PNG files
+
+Small sprites are easy to type. For bigger, more detailed ones, draw them in a pixel-art editor and import the PNG:
+
+```ts
+// vite.config.ts
+import { sprites, thumbnails } from 'pixelvid/vite';
+import { defineConfig } from 'vite';
+
+export default defineConfig({ plugins: [thumbnails(), sprites()] });
+```
+
+```ts
+import { sprite } from 'pixelvid';
+import { frameAt } from 'pixelvid/motion';
+import ship from './ship.png?sprite';
+import walk from './walk.png?frame=32x32&sprite';
+
+sprite(ctx, ship.art, ship.colors, 128, 60);
+sprite(ctx, frameAt(walk.frames, t, 8), walk.colors, x, 120, { anchor: 'feet' });
+```
+
+- The picture becomes rows of letters while building, with every color it had, so the page doesn't load an image file. `width` and `height` are the size of a frame.
+- `frame=32x32` cuts a sheet into `frames`, left to right and then top to bottom. Empty ones at the end are left out. Keep `sprite` last, so TypeScript recognizes it.
+- For TypeScript, add `pixelvid/sprite` to `types` in `tsconfig.json`.
+- Save the PNG at its real size, one pixel for each pixel of the art, and not interlaced. Photos and smooth drawings have thousands of colors, which makes a big download: reduce the colors first. For an SVG, export a small PNG.
+- For a large sprite that's drawn many times, `bake((ctx) => sprite(ctx, ship.art, ship.colors, 0, 0))` once, then draw that.
+- To run a video that imports a PNG in Node, such as for `preview`, use `node --import pixelvid/register preview.ts`. Thumbnails need nothing extra.
 
 ## Shapes
 

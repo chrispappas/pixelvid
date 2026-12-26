@@ -3,4 +3,5 @@ dist
 example/dist
 *.tgz
 test/.samples
+test/.sprites
 .bench

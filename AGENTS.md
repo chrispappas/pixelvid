@@ -12,23 +12,24 @@ Pixel-art videos drawn and scored by code. This file is for working on the packa
 
 ## Where things are
 
-|                                                       |                                                                                                                                             |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/animation.ts`                                    | Types, drawing helpers and scenes                                                                                                           |
-| `src/frame.ts`                                        | Draws a whole frame: the scene, its caption bar and the transitions                                                                         |
-| `src/synth.ts`, `src/soundtrack.ts`, `src/sounds.ts`  | The two instruments; music and timing; ready-made effects                                                                                   |
-| `src/shapes.ts`                                       | Circles, polygons, lines, limbs and shaded solids, all built from `rect`                                                                    |
-| `src/bake.ts`                                         | Pictures drawn once and kept as runs of color. Exported from `pixelvid/shapes`                                                              |
-| `src/motion.ts`, `src/particles.ts`                   | Keys, easings and frames; bursts, streams and weather, worked out from the time alone                                                       |
-| `src/painter.ts`                                      | The fast way to a canvas: draws a frame in memory, then puts it on the canvas at once                                                       |
-| `src/audio.ts`                                        | The one shared `AudioContext`                                                                                                               |
-| `src/playback.ts`                                     | Everything both players share: clock, seeking, mute, text layout, icons. Not exported.                                                      |
-| `src/react.tsx`, `src/vue.ts`, `src/player.css`       | The markup of each player, and their shared styles                                                                                          |
-| `src/canvas.ts`, `src/vite.ts`, `src/preview.ts`      | The Node canvas that saves PNGs, the thumbnail plugin, and the preview with its checks                                                      |
-| `example`                                             | The demo site: `index.html` and `home` are the article, `react`, `vue` and `preact` the usage pages, `game` a game's title screen and intro |
-| `scripts/backgrounds.ts`, `example/backgrounds`       | The pixel-art scenes behind the demo pages, and the SVGs it draws. `example/theme.ts` picks one at random                                   |
-| `example/bench`, `scripts/bench*.ts`, `bench/results` | The benchmark page and its videos, the runner and its Docker or Podman wrapper, and one result file per release                             |
-| `test/pixelvid.test.ts`, `test/docs.test.ts`          | Behavior, and the code samples in the guides                                                                                                |
+|                                                                  |                                                                                                                                             |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/animation.ts`                                               | Types, drawing helpers and scenes                                                                                                           |
+| `src/frame.ts`                                                   | Draws a whole frame: the scene, its caption bar and the transitions                                                                         |
+| `src/synth.ts`, `src/soundtrack.ts`, `src/sounds.ts`             | The two instruments; music and timing; ready-made effects                                                                                   |
+| `src/shapes.ts`                                                  | Circles, polygons, lines, limbs and shaded solids, all built from `rect`                                                                    |
+| `src/bake.ts`                                                    | Pictures drawn once and kept as runs of color. Exported from `pixelvid/shapes`                                                              |
+| `src/motion.ts`, `src/particles.ts`                              | Keys, easings and frames; bursts, streams and weather, worked out from the time alone                                                       |
+| `src/painter.ts`                                                 | The fast way to a canvas: draws a frame in memory, then puts it on the canvas at once                                                       |
+| `src/audio.ts`                                                   | The one shared `AudioContext`                                                                                                               |
+| `src/playback.ts`                                                | Everything both players share: clock, seeking, mute, text layout, icons. Not exported.                                                      |
+| `src/react.tsx`, `src/vue.ts`, `src/player.css`                  | The markup of each player, and their shared styles                                                                                          |
+| `src/png.ts`, `src/register.ts`                                  | Reads PNG files as sprites; the hook that lets Node import them. For Node only                                                              |
+| `src/canvas.ts`, `src/vite.ts`, `src/preview.ts`                 | The Node canvas that saves PNGs, the thumbnail and sprite plugins, and the preview with its checks                                          |
+| `example`                                                        | The demo site: `index.html` and `home` are the article, `react`, `vue` and `preact` the usage pages, `game` a game's title screen and intro |
+| `scripts/backgrounds.ts`, `example/backgrounds`                  | The pixel-art scenes behind the demo pages, and the SVGs it draws. `example/theme.ts` picks one at random                                   |
+| `example/bench`, `scripts/bench*.ts`, `bench/results`            | The benchmark page and its videos, the runner and its Docker or Podman wrapper, and one result file per release                             |
+| `test/pixelvid.test.ts`, `test/png.test.ts`, `test/docs.test.ts` | Behavior, sprites from PNG files, and the code samples in the guides                                                                        |
 
 ## Keep these true
 
